@@ -6,6 +6,7 @@ Each row is one term that the user and the agents use for one thing. `r-record` 
 | --- | --- | --- |
 | ADR | An architecture decision record: one architecture or development rule of a product repository. | `docs/adr/` in a product repository |
 | board | The documents under `docs/` that hold the work, the rules, the plans, and the history. | `docs/` |
+| dev server | The server that `make dev` starts from the source of a Node project when `DEV_SERVER = 1`, so a change shows without a build. | `skills/r-node/node.mk` |
 | divergence | A difference between a project and the pipeline rules that the "Allowed" list of `references/contract.md` does not permit; the project records the rule, what differs, and why. | `docs/pipeline-rules.md` in a product repository |
 | free host port | A port of the host that no project binds: 8080 and 8443. The owner keeps them for other projects in development and test. | `skills/r-github-pipeline/references/ports.md` |
 | gate | One of the six Make targets that must pass before a change is done. | `skills/r-project-setup/rules.md` |
