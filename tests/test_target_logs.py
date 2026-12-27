@@ -24,8 +24,8 @@ class TargetLogTest(unittest.TestCase):
         )
         return root
 
-    def make(self, root, *args, ci=False):
-        env = support.clean_env("CI", "LOG_QUIET", "RALFSKILLS_LOG")
+    def make(self, root, *args, ci=False, **extra):
+        env = support.clean_env("CI", "LOG_QUIET", **extra)
         if ci:
             env["CI"] = "true"
         return support.run_make(root, *args, env=env)
@@ -144,6 +144,14 @@ class TargetLogTest(unittest.TestCase):
         self.assertEqual(len(result.stdout.splitlines()), 1, result.stdout)
         log = (root / "build" / "logs" / "lint.log").read_text(encoding="utf-8")
         self.assertEqual(log.count("inner-output"), 1, log)
+
+    def test_a_target_inside_a_logged_target_of_another_project_keeps_its_own_log(self):
+        """id: R-206"""
+        root = self.project(["LINT_CMD = @echo own-output"])
+        result = self.make(root, "lint", RALFSKILLS_LOG="/other/build/logs/test.log")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        log = (root / "build" / "logs" / "lint.log").read_text(encoding="utf-8")
+        self.assertEqual(log, "own-output\n")
 
     def test_every_agent_target_runs_its_recipe_through_log_run(self):
         """id: R-206"""

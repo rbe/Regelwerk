@@ -19,9 +19,9 @@
 # HELP_GROUPS does not name prints after them, in the order it appears.
 # A group with no target prints no heading.
 #
-# `# help-docs`, `# help-login`, `# help-run`, and `# help-install` hide the
-# targets that follow when RENDER_DOCS, PUBLISH_IMAGE, RUN_IMAGE, or
-# INSTALL_LAUNCHER is not 1. An `endif` line ends the hiding.
+# `# help-when: <VARIABLE>` hides the targets that follow when the variable
+# is not 1. An `endif` line ends the hiding. The makefile that owns the
+# variable adds its name to HELP_FLAGS.
 #
 # The awk is POSIX awk, so it runs on the awk of macOS and of Debian. In
 # a Make variable a # is written \# and a shell $ is $$.
@@ -35,10 +35,8 @@ HELP_GROUPS ?= Gates Project Board Delivery Tools
 # A project that sets HELP_COMMANDS names the whole list, in print order.
 HELP_COMMANDS ?= setup build test gates run stop install all pull-request doctor
 TOPIC ?=
-# container.mk of r-github-pipeline reads these two defaults as well. It has
-# no second copy, because this file is read first and would win.
-RUN_IMAGE ?=
-INSTALL_LAUNCHER ?=
+# The names in HELP_FLAGS whose value is 1.
+HELP_FLAGS_ON = $(foreach flag,$(HELP_FLAGS),$(if $(filter 1,$($(flag))),$(flag)))
 
 # help-topic: Gates Set up, build, test, and check the code
 # help-topic: Project The commands that only this project has
@@ -46,17 +44,14 @@ INSTALL_LAUNCHER ?=
 # help-topic: Delivery Image, run, install, pull request, CI, and release
 # help-topic: Tools This machine, the tool images, and the skills
 
-HELP_LIST ?= awk -v docs="$(RENDER_DOCS)" -v login="$(PUBLISH_IMAGE)" -v run="$(RUN_IMAGE)" -v install="$(INSTALL_LAUNCHER)" \
+HELP_LIST ?= awk -v flags_on=" $(HELP_FLAGS_ON) " \
 	-v groups="$(HELP_GROUPS)" -v commands="$(HELP_COMMANDS)" -v topic="$(TOPIC)" \
 	'BEGIN { FS = ":.*\#\# "; fixed_count = split(groups, fixed, " "); \
 	  command_count = split(commands, command, " "); topic = tolower(topic) } \
 	FNR == 1 { group = "Project"; skip = 0 } \
 	/^\# help-group: / { group = substr($$0, 15); sub(/ +$$/, "", group); next } \
 	/^\# help-topic: / { split($$0, word, " "); text = $$0; sub(/^\# help-topic: [^ ]+ /, "", text); about[word[3]] = text; next } \
-	/^\# help-docs$$/ { skip = (docs != "1"); next } \
-	/^\# help-login$$/ { skip = (login != "1"); next } \
-	/^\# help-run$$/ { skip = (run != "1"); next } \
-	/^\# help-install$$/ { skip = (install != "1"); next } \
+	/^\# help-when: / { skip = !index(flags_on, " " substr($$0, 14) " "); next } \
 	/^endif$$/ { skip = 0; next } \
 	skip { next } \
 	/^[a-zA-Z][a-zA-Z0-9_-]*:.*\#\# / && !seen[$$1]++ { \
