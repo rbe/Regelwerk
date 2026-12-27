@@ -746,10 +746,12 @@ class AllTarget(ContainerCase):
 
     def test_all_is_in_the_delivery_group_of_help_and_not_the_default_goal(self):
         """id: R-208"""
-        result = self.make("", "")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        delivery = result.stdout.split("Delivery", 1)[1].split("\n\n", 1)[0]
-        self.assertIn("\n  all  ", delivery)
+        default = self.make("", "")
+        self.assertEqual(default.returncode, 0, default.stderr)
+        self.assertIn("\nTopics:\n", default.stdout)
+        delivery = self.make("", "", "help", "TOPIC=delivery")
+        self.assertEqual(delivery.returncode, 0, delivery.stderr)
+        self.assertIn("\n  all  ", delivery.stdout)
 
 
 class ImageFromDist(ContainerCase):
