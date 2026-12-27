@@ -3338,8 +3338,7 @@ def run_help(makefiles, topic="", **settings):
     }
     values.update(
         {
-            "RENDER_DOCS": "",
-            "PUBLISH_IMAGE": "",
+            "HELP_FLAGS_ON": " ".join(k for k, v in settings.items() if v == "1"),
             "TOPIC": topic,
             "MAKEFILE_LIST": " ".join(str(path) for path in makefiles),
         }
@@ -3505,7 +3504,7 @@ class HelpGroupsTest(unittest.TestCase):
             file = write(
                 Path(tmp),
                 "hidden.mk",
-                "ifeq ($(RENDER_DOCS),1)\n# help-docs\n# help-group: Gates\n"
+                "ifeq ($(RENDER_DOCS),1)\n# help-when: RENDER_DOCS\n# help-group: Gates\n"
                 "docs: ## Render\nendif\nafter: ## Shown\n",
             )
             order, rows, _output = help_output([file])

@@ -54,19 +54,15 @@ endef
 # the branch base. The caller adds --jq. Needs repo and branch.
 SDLC_OPEN_PULL = $(GH) api "repos/$$repo/pulls?head=$${repo%%/*}:$$branch&base=$(1)&state=open"
 
-# Runs history-close of r-record. Commits each path of
-# build/history-closed.txt by name, and pushes the branch when origin
-# exists. Needs branch. Does nothing when r-record is not installed.
+# Runs history-close of r-record and commits the paths that it deleted,
+# which build/history-closed.txt names. Does nothing when r-record is not
+# installed.
 define SDLC_CLOSE_HISTORY
 $(if $(RECORD_INDEX_MK),$(THIS_MAKE) --no-print-directory history-close; \
-closed=$$(cat build/history-closed.txt 2>/dev/null || true); \
-staged=""; \
-for path in $$closed; do \
-  if [ -e "$$path" ] || git ls-files --error-unmatch -- "$$path" >/dev/null 2>&1; then git add -A -- "$$path"; staged="$$staged $$path"; fi; \
-done; \
-if [ -n "$$staged" ] && ! git diff --cached --quiet -- $$staged; then \
-  ids=$$(printf '%s\n' $$staged | sed -n 's|^docs/history/\(.*\)\.md$$|\1|p' | paste -sd ' ' -); \
-  git commit -q -m "Close the task of $${ids:-the branch}" -- $$staged; \
+closed=$$(cat build/history-closed.txt); \
+if [ -n "$$closed" ]; then \
+  ids=$$(printf '%s\n' $$closed | sed -n 's|^docs/history/\(.*\)\.md$$|\1|p' | paste -sd ' ' -); \
+  git commit -q -m "Close the task of $$ids" -- $$closed; \
 fi,:)
 endef
 

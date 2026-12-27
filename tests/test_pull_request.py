@@ -15,8 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 FAKE_GH = """#!/bin/sh
 printf '%s\\n' "$*" >> "$GH_LOG"
 case "$*" in
-    *"-X POST"*"/pulls"*) cp build/pull-request-body.md "$GH_LOG.body"; echo "https://github.invalid/o/r/pull/9" ;;
-    *"-X PATCH"*"/pulls/9"*) cp build/pull-request-body.md "$GH_LOG.body"; echo "https://github.invalid/o/r/pull/9" ;;
+    *"-X POST"*"/pulls"*|*"-X PATCH"*"/pulls/9"*) cp build/pull-request-body.md "$GH_LOG.body"; echo "https://github.invalid/o/r/pull/9" ;;
     *"/pulls?head="*) if [ -e "$GH_LOG.body" ]; then echo "9 https://github.invalid/o/r/pull/9"; fi ;;
     *"/pulls/9"*) cat "$GH_LOG.body" ;;
     *) echo "fake gh: unexpected $*" >&2; exit 2 ;;
