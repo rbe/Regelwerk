@@ -35,6 +35,8 @@ HELP_GROUPS ?= Gates Project Board Delivery Tools
 # A project that sets HELP_COMMANDS names the whole list, in print order.
 HELP_COMMANDS ?= setup build test gates run stop install all pull-request doctor
 TOPIC ?=
+# container.mk of r-github-pipeline reads these two defaults as well. It has
+# no second copy, because this file is read first and would win.
 RUN_IMAGE ?=
 INSTALL_LAUNCHER ?=
 
