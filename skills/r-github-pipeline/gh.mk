@@ -108,7 +108,7 @@ GH_IMAGE_TO_LOG = > build/logs/gh-image.log 2>&1 || { tail -n $(or $(LOG_TAIL),4
 
 
 # help-group: Delivery
-pull-request: ## Close the task of the branch, then open a pull request with the text of its history file. TITLE and BODY are optional
+pull-request: ## Close the task of the branch and open its pull request. The description is the text of the history file. TITLE and BODY are optional
 	@set -eu; \
 	$(SDLC_GH_REPO); \
 	$(SDLC_BRANCH); \
