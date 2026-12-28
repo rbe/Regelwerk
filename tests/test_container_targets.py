@@ -33,20 +33,20 @@ class ContainerTargets(ContainerCase):
         """id: R-178"""
         before = (
             "SMOKE_PATH = /api/health\nSMOKE_NEEDLE = ok\n"
-            'SMOKE_PAGE_NEEDLE = id="root"\nPORT = 4173\n'
+            'SMOKE_PAGE_NEEDLE = id="root"\nPORT = 9080\n'
             "SMOKE_RUN_ARGS = -e APP_HTTPS=1\n"
         )
         result = self.make(before, "", "-n", "image-ci")
         self.assertEqual(result.returncode, 0, result.stderr)
         out = result.stdout
         self.assertIn(
-            'podman run -d --quiet --name "$name" -e PORT=4173 -e APP_HTTPS=1 "localhost/app:local"',
+            'podman run -d --quiet --name "$name" -e PORT=9080 -e APP_HTTPS=1 "localhost/app:local"',
             out,
         )
         self.assertIn("name=app-smoke", out)
         self.assertIn('--network "container:$name"', out)
         self.assertIn("docker.io/curlimages/curl:8.17.0", out)
-        self.assertIn('"https://127.0.0.1:4173/api/health"', out)
+        self.assertIn('"https://127.0.0.1:9080/api/health"', out)
         self.assertIn("grep -qF 'ok'", out)
         self.assertIn("""grep -qF 'id="root"'""", out)
         self.assertIn('"$i" -lt 30', out)
@@ -77,7 +77,7 @@ class ContainerTargets(ContainerCase):
 
     def test_run_builds_the_image_and_starts_it_in_a_pod_with_only_the_host_port(self):
         """id: R-179"""
-        before = "RUN_IMAGE = 1\nPORT = 4173\nHOST_PORT = 8173\nRUN_ARGS = -e A=1\n"
+        before = "RUN_IMAGE = 1\nPORT = 9080\nHOST_PORT = 9443\nRUN_ARGS = -e A=1\n"
         result = self.make(before, "", "-n", "run")
         self.assertEqual(result.returncode, 0, result.stderr)
         out = result.stdout
@@ -86,14 +86,14 @@ class ContainerTargets(ContainerCase):
         self.assertIn('podman pod rm -f "app-pod"', out)
         self.assertIn('podman rm -f "app"', out)
         self.assertIn(
-            'podman pod create --name "app-pod" -p "127.0.0.1:8173:4173"', out
+            'podman pod create --name "app-pod" -p "127.0.0.1:9443:9080"', out
         )
         self.assertEqual(out.count(" -p "), 2, "only the pod publishes a port")
         self.assertIn(
-            'podman run -d --quiet --pod "app-pod" --name "app" -e PORT=4173 -e A=1 "localhost/app:local"',
+            'podman run -d --quiet --pod "app-pod" --name "app" -e PORT=9080 -e A=1 "localhost/app:local"',
             out,
         )
-        self.assertIn("app at https://127.0.0.1:8173", out)
+        self.assertIn("app at https://127.0.0.1:9443", out)
         self.assertNotIn("podman image exists", out)
 
     def test_pod_names_a_pod_and_without_members_starts_none(self):
@@ -353,7 +353,7 @@ class InstallLauncher(ContainerCase):
     def test_install_writes_an_executable_launcher_with_the_values_filled_in(self):
         """id: R-201"""
         before = (
-            "INSTALL_LAUNCHER = 1\nPORT = 4173\nHOST_PORT = 8173\n"
+            "INSTALL_LAUNCHER = 1\nPORT = 9080\nHOST_PORT = 9443\n"
             'LAUNCH_ARGS = -v "$${XDG_DATA_HOME:-$$HOME/.local/share}/app:/data:Z" -e A=1\n'
         )
         result, launcher = self.install(before)
@@ -377,7 +377,7 @@ class InstallLauncher(ContainerCase):
             'podman image exists "localhost/app:local"',
             'image="ghcr.io/o/app:latest"',
             '"${APP_IMAGE:-}"',
-            '-p "127.0.0.1:8173:4173" -e "PORT=4173"',
+            '-p "127.0.0.1:9443:9080" -e "PORT=9080"',
             '-v "${XDG_DATA_HOME:-$HOME/.local/share}/app:/data:Z" -e A=1',
         ):
             self.assertIn(part, text)
@@ -430,7 +430,7 @@ class InstallLauncher(ContainerCase):
 
     def test_the_launcher_prefers_the_local_image_and_the_environment_variable(self):
         """id: R-201"""
-        result, launcher = self.install("INSTALL_LAUNCHER = 1\nHOST_PORT = 8173\n")
+        result, launcher = self.install("INSTALL_LAUNCHER = 1\nHOST_PORT = 9443\n")
         self.assertEqual(result.returncode, 0, result.stderr)
         log = self.root / "podman.log"
         path = support.fake_tool(
@@ -450,7 +450,7 @@ class InstallLauncher(ContainerCase):
             if line.startswith("run")
         ]
         self.assertIn(
-            "--name app-launcher -p 127.0.0.1:8173:8443 -e PORT=8443 localhost/app:local",
+            "--name app-launcher -p 127.0.0.1:9443:8443 -e PORT=8443 localhost/app:local",
             runs[0],
         )
         self.assertTrue(runs[1].endswith(" x/y:1"), runs[1])

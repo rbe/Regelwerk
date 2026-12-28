@@ -63,14 +63,14 @@ class TypecheckInLint(unittest.TestCase):
         """id: R-197"""
         (self.project / "tsconfig.json").write_text("{}\n", encoding="utf-8")
         result = self.run_typecheck(
-            "TYPECHECK_PROJECTS = tsconfig.client.json tsconfig.server.json\n"
+            "TYPECHECK_PROJECTS = tsconfig.app.json tsconfig.node.json\n"
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(
             self.calls(),
             [
-                "npm exec --no -- tsc --noEmit -p tsconfig.client.json",
-                "npm exec --no -- tsc --noEmit -p tsconfig.server.json",
+                "npm exec --no -- tsc --noEmit -p tsconfig.app.json",
+                "npm exec --no -- tsc --noEmit -p tsconfig.node.json",
             ],
         )
 
