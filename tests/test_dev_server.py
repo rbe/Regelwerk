@@ -28,7 +28,7 @@ FAKE_UNAME = """#!/bin/sh
 echo "$HOST_SYSTEM"
 """
 
-SETTINGS = "DEV_SERVER = 1\nDEV_PORT = 8175\n"
+SETTINGS = "DEV_SERVER = 1\nDEV_PORT = 9175\n"
 
 
 class DevServer(unittest.TestCase):
@@ -69,11 +69,11 @@ class DevServer(unittest.TestCase):
     def test_the_project_script_dev_runs_on_one_port_of_the_loopback_address(self):
         """id: R-2026-12-27-ff2 R-115"""
         call, _ = self.dev()
-        self.assertIn(" -p 127.0.0.1:8175:8175 ", call)
+        self.assertIn(" -p 127.0.0.1:9175:9175 ", call)
         self.assertTrue(
             call.endswith(
                 "docker.io/library/node:24-bookworm-slim npm run dev -- "
-                "--host 0.0.0.0 --port 8175 --strictPort"
+                "--host 0.0.0.0 --port 9175 --strictPort"
             ),
             call,
         )
@@ -94,14 +94,14 @@ class DevServer(unittest.TestCase):
         (self.project / "package-lock.json").write_text("{}\n", encoding="utf-8")
         install, _, server, _ = self.dev()
         self.assertTrue(install.endswith("npm ci"), install)
-        self.assertNotIn("8175", install)
+        self.assertNotIn("9175", install)
         self.assertIn("npm run dev", server)
 
     def test_host_mode_listens_on_the_loopback_address_only(self):
         """id: R-2026-12-27-ff2"""
         self.assertEqual(
             self.dev("TOOLS=host"),
-            ["host npm run dev -- --host 127.0.0.1 --port 8175 --strictPort"],
+            ["host npm run dev -- --host 127.0.0.1 --port 9175 --strictPort"],
         )
 
     def test_the_file_watcher_polls_on_macos_unless_the_owner_turns_it_off(self):
