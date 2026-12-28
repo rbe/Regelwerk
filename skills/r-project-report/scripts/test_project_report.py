@@ -1942,7 +1942,7 @@ class MakeAndPodmanInterfaceTest(unittest.TestCase):
         self.assertIn("\ngh-image: ## ", gh_mk)
         self.assertEqual(host_calls(self.PIPELINE / "gh.mk"), [])
         self.assertEqual(sdlc.count("$(GH) api"), 13)
-        self.assertEqual(gh_mk.count("$(GH) api"), 4)
+        self.assertEqual(gh_mk.count("$(GH) api"), 7)
         self.assertEqual(host_calls(self.PIPELINE / "sdlc.mk"), [])
         for target in (
             "cleanup-container-versions",

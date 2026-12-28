@@ -41,7 +41,7 @@ GH = gh
 endif
 
 GH_MK_DIR := $(dir $(lastword $(MAKEFILE_LIST)))
-MERGE_HOLD_FILES ?= .github/workflows/ *openapi*.json
+MERGE_HOLD_FILES ?= .github/workflows/ *openapi*.json *openapi*.yaml *openapi*.yml
 MERGE_COVERAGE_MIN ?= 80
 MERGE_WITHOUT_CI ?=
 CI_WAIT_SECONDS ?= 15
@@ -108,15 +108,18 @@ set -- $$counts; total=$$1; pending=$$2; failed=$$3
 endef
 
 # Sets failed to 0 when GitHub started no job of a failed check run of $sha
-# because of the billing of the account, and all six gates ran here. Any
-# other failed check keeps failed as it is. Needs $repo, $raw, and tab.
+# because of the billing of the account, and all six gates passed here for
+# $sha. Any other failed check keeps failed as it is. A job that ran has
+# another annotation, such as its exit code. Needs $repo, $raw, $sha, and
+# tab.
 define SDLC_ACCEPT_BILLING_STOP
-if [ "$(MERGE_WITHOUT_CI)" = 1 ] && [ "$$failed" -gt 0 ] && [ ! -s build/gates.skipped ]; then \
+if [ "$(MERGE_WITHOUT_CI)" = 1 ] && [ "$$failed" -gt 0 ] && [ ! -s build/gates.skipped ] \
+  && printf 'HEAD %s refs/heads/branch 0\n' "$$sha" | BOARD_FILES='$(BOARD_FILES)' sh $(CONTRACT_DIR)/scripts/pre-push.sh; then \
   other=0; \
   ids=$$(printf '%s\n' "$$raw" | sort -t "$$tab" -k1,1 -k2,2r | awk -F "$$tab" 'NF && !seen[$$1]++ && $$3 == "completed" && $$4 != "success" && $$4 != "skipped" && $$4 != "neutral" { print $$5 }'); \
   for id in $$ids; do \
     message=$$($(GH) api "repos/$$repo/check-runs/$$id/annotations" --jq '.[].message'); \
-    case "$$message" in *"job was not started because recent account payments have failed"*) ;; *) other=1 ;; esac; \
+    if [ -z "$$message" ] || printf '%s\n' "$$message" | grep -qv '^The job was not started because recent account payments have failed'; then other=1; fi; \
   done; \
   if [ "$$other" -eq 0 ]; then echo "pull-request-merge: GitHub started no job because of the billing of the account. make gates replaces CI."; failed=0; fi; \
 fi
@@ -191,6 +194,7 @@ pull-request-merge: ## Merge the pull request of this branch when its checks pas
 	row=$$($(call SDLC_OPEN_PULL,$(DEFAULT_BRANCH)) --jq '.[0] | select(. != null) | [(.number | tostring), .head.sha] | @tsv'); \
 	$(SDLC_SPLIT_ROW); number=$${1:-}; sha=$${2:-}; \
 	if [ -z "$$number" ]; then echo "pull-request-merge: no open pull request from $$branch. Run make pull-request first." >&2; exit 1; fi; \
+	if [ "$$sha" != "$$(git rev-parse HEAD)" ]; then echo "pull-request-merge: the head of pull request $$number is $$sha, and HEAD is another commit. Pull or push first. Nothing merged." >&2; exit 1; fi; \
 	while :; do \
 	  $(SDLC_CHECK_COUNTS); \
 	  if [ "$$failed" -gt 0 ] || [ "$$pending" -eq 0 ] || [ "$${WAIT:-}" != 1 ]; then break; fi; \

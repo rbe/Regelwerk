@@ -19,4 +19,8 @@ The owner chose that agents merge by default and that workflow and API contract 
 
 ## Review
 
-Not invoked yet.
+All six gates passed in Podman. `r-reviewer` and the security check found 12 gaps, such as a merge of another commit than the checked one. All are fixed.
+
+security: file names and API text run no command, no secret in the diff. observability: each reason is one line. privacy, ux-ui, api-design, performance: not touched.
+
+regression: none, this change fixes no fault.

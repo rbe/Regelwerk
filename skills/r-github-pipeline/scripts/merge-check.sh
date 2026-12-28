@@ -10,13 +10,24 @@
 # MERGE_HOLD_FILES (Git pathspecs separated by spaces), MERGE_COVERAGE_MIN
 # (a percentage of the changed lines), and PRE_PUSH (the path of
 # pre-push.sh, which compares a commit with build/gates.ok).
+#
+# Each git call that finds something stands in an assignment, so a failed
+# call stops the script and does not count as "nothing found".
 set -euf
 base=$1
 diff_report=build/coverage/diff.md
+# An installed skill holds this script, so a change of it always waits.
+always_held='.claude/skills/r-* .claude/hooks/ .claude/settings.json'
+settings='MERGE_(HOLD_FILES|COVERAGE_MIN|WITHOUT_CI)|BOARD_FILES'
+source_path='\.(py|[cm]?[jt]sx?|java|groovy|go|sh|bash)$'
 test_path='(^|/)(tests?|__tests__)/|(^|/)test_[^/]*\.py$|_test\.(go|py)$|\.(test|spec)\.[cm]?[jt]sx?$|\.bats$|(Tests?|Spec)\.(java|groovy)$'
 test_start='^[[:space:]]*((async )?def test|func Test|@Test([^A-Za-z]|$)|@ParameterizedTest|(it|test)(\.each.*)?\(|@test |def ")'
-test_skip='@(unittest\.)?skip|skipTest\(|mark\.(skip|xfail)|@(Disabled|Ignore)([^A-Za-z]|$)|(^|[^A-Za-z])t\.Skip|(it|test|describe)\.(skip|todo|only)|(^|[^A-Za-z])x(it|describe)\(|^[[:space:]]*skip([[:space:]]|$)'
+test_skip='@(unittest\.)?skip|skipTest\(|SkipTest|pytest\.skip\(|mark\.(skip|xfail)|@(Disabled|Ignore)|(^|[^A-Za-z])assume(True|False|That|NoException)|(^|[^A-Za-z.])t\.([Ss]kip|todo)|(^|[^A-Za-z.])(it|test|describe|suite)\.(skip|todo|only)|(^|[^A-Za-z])x(it|describe)\(|(^|[^A-Za-z])(skip|todo|only): *[^f[:space:]]|^[[:space:]]*skip([[:space:]]|$)'
 waits=0
+
+git_plain() {
+  git -c core.quotePath=false "$@"
+}
 
 wait_for_owner() {
   printf 'merge-check: waits for the owner: %s\n' "$1"
@@ -28,9 +39,13 @@ one_line() {
   paste -sd ' ' -
 }
 
-# Keeps the paths of test files.
-only_tests() {
-  grep -E "$test_path" || true
+# Keeps the lines of stdin that match a pattern. No match is no failure.
+only() {
+  grep -E "$1" || true
+}
+
+without() {
+  grep -vE "$1" || true
 }
 
 check_gates() {
@@ -39,25 +54,44 @@ check_gates() {
     message=$(printf '%s\n' "$message" | one_line)
     wait_for_owner "make gates did not pass for this commit. $message"
   fi
-  if [ -n "$(git status --porcelain)" ]; then
+  open=$(git status --porcelain)
+  if [ -n "$open" ]; then
     wait_for_owner "the working tree has changes that are not committed."
   fi
 }
 
 check_files() {
   # shellcheck disable=SC2086
-  held=$(git diff --no-renames --name-only "$base" HEAD -- $MERGE_HOLD_FILES | one_line)
+  held=$(git_plain diff --no-renames --name-only "$base" HEAD -- $always_held $MERGE_HOLD_FILES)
   if [ -n "$held" ]; then
-    wait_for_owner "the change touches files of MERGE_HOLD_FILES: $held"
+    held=$(printf '%s\n' "$held" | one_line)
+    wait_for_owner "the change touches files that wait: $held"
   fi
-  settings=$(git diff --name-only -G'^MERGE_(HOLD_FILES|COVERAGE_MIN|WITHOUT_CI)[[:space:]]*[:?+]?=' "$base" HEAD -- Makefile '*.mk' | one_line)
-  if [ -n "$settings" ]; then
-    wait_for_owner "the change alters a setting of merge-check in: $settings"
+  # Git still quotes a name with a tab, a quote, or a line break.
+  quoted=$(printf '%s\n' "$changed" | only '^"' | one_line)
+  if [ -n "$quoted" ]; then
+    wait_for_owner "the check cannot read these file names: $quoted"
+  fi
+}
+
+# Prints the settings in the makefiles of a commit, each as one line, also
+# when the makefile continues it with a backslash.
+settings_at() {
+  text=$(git grep -hE '' "$1" -- Makefile '*.mk' || true)
+  printf '%s\n' "$text" | awk '{ while (sub(/\\$/, "") && (getline more) > 0) $0 = $0 more; print }' | only "$settings"
+}
+
+check_settings() {
+  before=$(settings_at "$base")
+  after=$(settings_at HEAD)
+  if [ "$before" != "$after" ]; then
+    wait_for_owner "the change alters a setting of merge-check in a makefile."
   fi
 }
 
 # diff-cover writes "- **Total**: 12 lines" and "- **Missing**: 3 lines"
-# for each report, and no such line when no changed line can be covered.
+# for each report, and no such line when no changed line can be covered. It
+# names each file that has a covered or a missing line, with &#46; for a dot.
 check_coverage() {
   if [ ! -f "$diff_report" ]; then
     wait_for_owner "$diff_report is missing. Run make gates."
@@ -69,33 +103,37 @@ check_coverage() {
   if [ "$((covered * 100))" -lt "$((total * MERGE_COVERAGE_MIN))" ]; then
     wait_for_owner "tests run $covered of $total changed lines, less than $MERGE_COVERAGE_MIN percent."
   fi
+  report=$(sed 's/&#46;/./g' "$diff_report")
+  new=$(git_plain diff -M --diff-filter=A --name-only "$base" HEAD)
+  unmeasured=$(printf '%s\n' "$new" | only "$source_path" | without "$test_path" | while IFS= read -r file; do
+    case "$report" in *"$file"*) ;; *) printf '%s\n' "$file" ;; esac
+  done | one_line)
+  if [ -n "$unmeasured" ]; then
+    wait_for_owner "no coverage report names these new files: $unmeasured"
+  fi
 }
 
-# Prints the lines of the test files that the branch adds.
-added_lines() {
-  git diff --no-renames --name-only "$base" HEAD | only_tests | while IFS= read -r file; do
-    git diff --no-renames --unified=0 "$base" HEAD -- ":(literal)$file" | sed -n '/^+++ /d; s/^+//p'
-  done
-}
-
-# Prints the lines of the test files that the branch removes.
-removed_lines() {
-  git diff --no-renames --name-only "$base" HEAD | only_tests | while IFS= read -r file; do
-    git diff --no-renames --unified=0 "$base" HEAD -- ":(literal)$file" | sed -n '/^--- /d; s/^-//p'
-  done
+# Prints the lines of the test files that the branch adds (+) or removes (-).
+test_lines() {
+  printf '%s\n' "$change" | TEST_PATH=$test_path SIGN=$1 awk '
+    /^diff --git / { header = 1; keep = 0; next }
+    header && /^(---|\+\+\+) / { path = $0; sub(/^.... ?/, "", path); sub(/^[ab]\//, "", path); sub(/\t$/, "", path); if (path ~ ENVIRON["TEST_PATH"]) keep = 1; next }
+    /^@@ / { header = 0; next }
+    !header && keep && substr($0, 1, 1) == ENVIRON["SIGN"] { print substr($0, 2) }'
 }
 
 check_tests() {
-  deleted=$(git diff -M --diff-filter=D --name-only "$base" HEAD | only_tests | one_line)
+  deleted=$(git_plain diff -M --diff-filter=D --name-only "$base" HEAD)
+  deleted=$(printf '%s\n' "$deleted" | only "$test_path" | one_line)
   if [ -n "$deleted" ]; then
     wait_for_owner "the change deletes test files: $deleted"
   fi
-  added=$(added_lines | grep -cE "$test_start" || true)
-  removed=$(removed_lines | grep -cE "$test_start" || true)
+  added=$(test_lines + | grep -cE "$test_start" || true)
+  removed=$(test_lines - | grep -cE "$test_start" || true)
   if [ "$removed" -gt "$added" ]; then
     wait_for_owner "the change removes $removed tests and adds $added."
   fi
-  skipped=$(added_lines | grep -cE "$test_skip" || true)
+  skipped=$(test_lines + | grep -cE "$test_skip" || true)
   if [ "$skipped" -gt 0 ]; then
     wait_for_owner "new lines of the test files that skip a test or run only one: $skipped"
   fi
@@ -104,18 +142,28 @@ check_tests() {
 # The history file is deleted when the task closes, so the check reads its
 # text from the commits of the branch.
 check_review() {
-  if ! git log -p --no-renames --format= "$base..HEAD" -- docs/history/ | grep -E '^\+regression: .' >/dev/null; then
+  history=$(git log -p --no-renames --format= "$base..HEAD" -- docs/history/)
+  regression=$(printf '%s\n' "$history" | only '^\+regression: .')
+  if [ -z "$regression" ]; then
     wait_for_owner "the Review section has no line 'regression:'."
   fi
-  for file in $(git diff --diff-filter=A --name-only "$base" HEAD -- docs/roadmap/); do
-    if git show "HEAD:$file" | grep -E '^kind: *defect' >/dev/null; then
-      wait_for_owner "a finding is open: $file"
-    fi
-  done
+  defects=$(git diff --no-renames --diff-filter=A --unified=0 "$base" HEAD -- docs/roadmap/)
+  defects=$(printf '%s\n' "$defects" | only '^\+kind: *defect')
+  # Without docs/adr/, a planned requirement row replaces a roadmap row.
+  if [ ! -d docs/adr ]; then
+    rows=$(git diff --unified=0 "$base" HEAD -- docs/requirements/)
+    defects=$defects$(printf '%s\n' "$rows" | only '^\+.*\| planned \|')
+  fi
+  if [ -n "$defects" ]; then
+    wait_for_owner "the branch adds open work: a roadmap row of the kind defect, or a planned requirement row."
+  fi
 }
 
+changed=$(git_plain diff --no-renames --name-only "$base" HEAD)
+change=$(git_plain diff --no-renames --unified=0 "$base" HEAD)
 check_gates
 check_files
+check_settings
 check_coverage
 check_tests
 check_review
