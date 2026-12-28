@@ -1,0 +1,236 @@
+#!/usr/bin/env python3
+"""merge-check and pull-request-merge of gh.mk against a fake GitHub CLI."""
+
+import shutil
+import tempfile
+import unittest
+from pathlib import Path
+
+from tests import support
+
+ROOT = Path(__file__).resolve().parents[1]
+
+# CHECKS holds one check run for each line: name, start, status, result, id.
+FAKE_GH = """#!/bin/sh
+printf '%s\\n' "$*" >> "$GH_LOG"
+tab=$(printf '\\t')
+case "$*" in
+    *"/pulls?head="*) printf '9\\tsha9\\n' ;;
+    *"/annotations"*) printf '%s\\n' "$ANNOTATION" ;;
+    *"/check-runs?"*) printf '%s\\n' "$CHECKS" | tr ',' "$tab" ;;
+    *"-X PUT"*"/pulls/9/merge"*) echo "Pull Request successfully merged" ;;
+    *) echo "fake gh: unexpected $*" >&2; exit 2 ;;
+esac
+"""
+
+PASSED = "test,2026-12-28T10:00:00Z,completed,success,1"
+FAILED = "test,2026-12-28T10:00:00Z,completed,failure,1"
+BILLING = (
+    "The job was not started because recent account payments have failed"
+    " or your spending limit needs to be increased."
+)
+COVERED = "- **Total**: 10 lines\n- **Missing**: 2 lines\n- **Coverage**: 80%\n"
+REGRESSION = "regression: none, this change fixes no fault."
+
+
+class MergeCheck(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.root, ignore_errors=True)
+        self.project = self.root / "project"
+        self.project.mkdir()
+        shutil.copytree(ROOT / "skills", self.project / ".claude" / "skills")
+        self.write("Makefile", "include .claude/skills/r-github-pipeline/sdlc.mk\n")
+        self.write(".gitignore", "build/\n")
+        self.write(
+            "tests/test_a.py",
+            "def test_one():\n    pass\n\n\ndef test_two():\n    pass\n",
+        )
+        self.write("tests/test_b.py", "def test_three():\n    pass\n")
+        self.git("init", "-q", "-b", "main")
+        self.git("add", "--", ".")
+        self.git("commit", "-q", "-m", "project")
+        self.git("checkout", "-q", "-b", "task")
+        self.path = support.fake_tool(self.root / "bin", "gh", FAKE_GH)
+        self.gh_log = self.root / "gh.log"
+
+    def write(self, relative, text):
+        path = self.project / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+    def git(self, *args):
+        return support.git(self.project, *args, author="t")
+
+    def commit(self, files=None, review=REGRESSION, coverage=COVERED):
+        """Commits a reviewed change, stamps it as make gates does, and closes the task."""
+        history = "docs/history/H-2026-12-28-task.md"
+        self.write("src/a.py", "print(1)\n")
+        self.write(history, f"## Review\n\n{review}\n")
+        for name, text in (files or {}).items():
+            self.write(name, text)
+        self.git("add", "-A", "--", ".")
+        self.git("commit", "-q", "-m", "work")
+        self.write("build/coverage/diff.md", coverage)
+        self.write("build/gates.ok", self.git("rev-parse", "HEAD^{tree}"))
+        self.git("rm", "-q", "--", history)
+        self.git("commit", "-q", "-m", "close")
+
+    def make(self, *targets, **extra):
+        env = support.git_env(
+            "t",
+            PATH=self.path,
+            TOOLS="host",
+            GH_TOKEN="t",
+            GH_REPO="o/r",
+            GH_LOG=str(self.gh_log),
+            **extra,
+        )
+        return support.run_make(self.project, *targets, env=env)
+
+    def assert_waits(self, reason, *arguments):
+        result = self.make("merge-check", *arguments)
+        self.assertNotEqual(result.returncode, 0)
+        lines = [x for x in result.stdout.splitlines() if x.startswith("merge-check:")]
+        self.assertEqual(len(lines), 1, result.stdout)
+        self.assertIn(reason, lines[0])
+
+    def assert_passes(self, *arguments):
+        result = self.make("merge-check", *arguments)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("nothing waits for the owner", result.stdout)
+
+    def merged(self):
+        return self.gh_log.exists() and "-X PUT" in self.gh_log.read_text()
+
+    def test_a_reviewed_and_closed_change_waits_for_nothing(self):
+        """id: R-2026-12-28-26e"""
+        self.commit()
+        self.assert_passes()
+
+    def test_a_change_after_the_gates_waits(self):
+        """id: R-2026-12-28-26e"""
+        self.commit()
+        self.write("src/a.py", "print(2)\n")
+        self.git("commit", "-q", "-m", "late", "--", "src/a.py")
+        self.assert_waits("make gates did not pass for this commit")
+
+    def test_a_file_that_is_not_committed_waits(self):
+        """id: R-2026-12-28-26e"""
+        self.commit()
+        self.write("src/b.py", "print(2)\n")
+        self.assert_waits("not committed")
+
+    def test_a_workflow_or_an_api_contract_waits(self):
+        """id: R-2026-12-28-26e"""
+        for name in (".github/workflows/ci.yml", "shared/openapi.json"):
+            with self.subTest(name=name):
+                self.git("checkout", "-q", "-B", "task", "main")
+                self.commit({name: "{}\n"})
+                self.assert_waits(name)
+                self.assert_passes("MERGE_HOLD_FILES=other/")
+
+    def test_a_change_of_its_own_settings_waits(self):
+        """id: R-2026-12-28-26e"""
+        include = "include .claude/skills/r-github-pipeline/sdlc.mk\n"
+        self.commit({"Makefile": f"MERGE_COVERAGE_MIN = 0\n{include}"})
+        self.assert_waits("alters a setting of merge-check in: Makefile")
+
+    def test_too_few_covered_lines_of_all_reports_wait(self):
+        """id: R-2026-12-28-26e"""
+        second = "- **Total**: 10 lines\n- **Missing**: 3 lines\n"
+        self.commit(coverage=COVERED + second)
+        self.assert_waits("tests run 15 of 20 changed lines, less than 80 percent")
+        self.assert_passes("MERGE_COVERAGE_MIN=75")
+
+    def test_a_change_without_a_line_to_cover_passes(self):
+        """id: R-2026-12-28-26e"""
+        self.commit(coverage="No lines with coverage information in this diff.\n")
+        self.assert_passes()
+
+    def test_a_missing_coverage_report_waits(self):
+        """id: R-2026-12-28-26e"""
+        self.commit()
+        (self.project / "build/coverage/diff.md").unlink()
+        self.assert_waits("diff.md is missing")
+
+    def test_a_removed_test_waits(self):
+        """id: R-2026-12-28-26e"""
+        self.commit({"tests/test_a.py": "def test_one():\n    pass\n"})
+        self.assert_waits("removes 1 tests and adds 0")
+
+    def test_a_deleted_test_file_waits_and_a_moved_one_passes(self):
+        """id: R-2026-12-28-26e"""
+        text = (self.project / "tests/test_b.py").read_text(encoding="utf-8")
+        (self.project / "tests/test_b.py").unlink()
+        self.commit({"tests/test_c.py": text})
+        self.assert_passes()
+        self.git("checkout", "-q", "-B", "task", "main")
+        (self.project / "tests/test_b.py").unlink()
+        self.commit({"tests/test_a.py": "def test_x():\n    return 1\n" * 4})
+        self.assert_waits("deletes test files: tests/test_b.py")
+
+    def test_a_skipped_test_waits_in_each_language(self):
+        """id: R-2026-12-28-26e"""
+        cases = {
+            "tests/test_new.py": '@unittest.skip("later")\ndef test_x():\n    pass\n',
+            "src/a_test.go": "func TestX(t *testing.T) {\n\tt.Skip()\n}\n",
+            "src/a.test.ts": 'it.skip("x", () => {});\n',
+            "src/test/java/ATest.java": "@Disabled\n@Test\nvoid x() {}\n",
+            "tests/a.bats": '@test "x" {\n  skip\n}\n',
+        }
+        for name, text in cases.items():
+            with self.subTest(name=name):
+                self.git("checkout", "-q", "-B", "task", "main")
+                self.commit({name: text})
+                self.assert_waits("skip a test")
+
+    def test_an_open_finding_waits(self):
+        """id: R-2026-12-28-26e"""
+        self.commit({"docs/roadmap/W-9.md": "---\nid: W-9\nkind: defect\n---\n"})
+        self.assert_waits("a finding is open: docs/roadmap/W-9.md")
+
+    def test_a_review_without_the_regression_line_waits(self):
+        """id: R-2026-12-28-26e"""
+        self.commit(review="The gates passed.")
+        self.assert_waits("no line 'regression:'")
+
+    def test_the_merge_needs_the_check_or_the_owner(self):
+        """id: R-2026-12-28-26e"""
+        self.commit(review="The gates passed.")
+        self.assertNotEqual(
+            self.make("pull-request-merge", CHECKS=PASSED).returncode, 0
+        )
+        self.assertFalse(self.merged())
+        result = self.make("pull-request-merge", CHECKS=PASSED, OWNER_OK="1")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(self.merged())
+
+    def test_the_owner_does_not_replace_a_failed_check(self):
+        """id: R-2026-12-28-26e"""
+        self.commit()
+        result = self.make("pull-request-merge", CHECKS=FAILED, OWNER_OK="1")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(self.merged())
+
+    def test_the_gates_replace_only_a_job_that_billing_stopped(self):
+        """id: R-2026-12-28-26e"""
+        self.commit()
+        billing = {"CHECKS": FAILED, "ANNOTATION": BILLING}
+        without = self.make("pull-request-merge", **billing)
+        self.assertNotEqual(without.returncode, 0)
+        other = self.make(
+            "pull-request-merge",
+            "MERGE_WITHOUT_CI=1",
+            CHECKS=FAILED,
+            ANNOTATION="Process completed with exit code 2.",
+        )
+        self.assertNotEqual(other.returncode, 0)
+        self.write("build/gates.skipped", "integration\n")
+        skipped = self.make("pull-request-merge", "MERGE_WITHOUT_CI=1", **billing)
+        self.assertNotEqual(skipped.returncode, 0)
+        self.assertFalse(self.merged())
+        (self.project / "build/gates.skipped").unlink()
+        result = self.make("pull-request-merge", "MERGE_WITHOUT_CI=1", **billing)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(self.merged())

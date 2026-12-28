@@ -116,7 +116,11 @@ class SkillsUpdateCi(unittest.TestCase):
         """Runs pull-request-merge on a branch whose pull request is 7."""
         self.git(self.project, "checkout", "-q", "-B", "feature")
         return self.run_target(
-            "pull-request-merge", "7,sha7", checks, GITHUB_REF_NAME="feature"
+            "pull-request-merge",
+            "7,sha7",
+            checks,
+            GITHUB_REF_NAME="feature",
+            OWNER_OK="1",
         )
 
     def run_target(self, target, open_pr="", checks="", **env):

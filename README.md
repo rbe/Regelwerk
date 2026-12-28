@@ -14,7 +14,7 @@ An agent reads `CLAUDE.md`, loads the skill that the task needs, and types only 
 2. `r-plan` asks you questions, one at a time, and names the boundary of the change. A request that names a file or a failing test starts at `r-develop`.
 3. `r-develop` changes the code and the tests with the language skill. It runs `make coverage` and `make test-changed` for fast feedback. `r-review` runs `make gates` once: the six gates, then a stamp `build/gates.ok`. `make setup`, `make gates`, and `make test-changed` install a git pre-push hook. The hook refuses a push when the stamp is missing, or when the pushed commit differs from the stamped content outside the board files. Each target starts a Podman image. On a machine without Podman, such as a cloud session, `TOOLS=host make setup` installs the pinned tools, and `TOOLS=host` runs them from `PATH`.
 4. `r-review` checks the change against the accepted rules of the board. `make pull-request` closes the task on the branch, pushes it, and opens the pull request. The push starts the workflow, and the workflow runs the same targets.
-5. You test the pull request. `r-release` reads the result with `make ci-status` and merges the branch into the default branch when CI passed.
+5. `r-release` merges the pull request when CI passed and `make merge-check` finds no reason to wait. If it finds one, such as a changed workflow or a changed line without a test, the pull request waits for you. You can test and review each pull request before or after the merge.
 6. In each stage, `r-record` writes the ids and the board documents under `docs/`.
 
 The diagram is `docs/diagrams/collection-map.svg`. A change that alters what it shows updates it in the same commit.
@@ -50,7 +50,7 @@ The diagram is `docs/diagrams/skill-dependencies.svg`. A change that alters what
 
 ## The cycle
 
-A request goes through `r-plan`, `r-develop`, `r-review`, and `r-release`. A new or vague request starts at `r-plan`. A fix that names a source file, a failing test, or a roadmap defect starts at `r-develop`. `r-review` pushes the slice on one branch and opens the pull request with `make pull-request`, which first closes the task on that branch. `r-release` merges it into the default branch when CI passed. With `r-github-pipeline` installed, that merge publishes.
+A request goes through `r-plan`, `r-develop`, `r-review`, and `r-release`. A new or vague request starts at `r-plan`. A fix that names a source file, a failing test, or a roadmap defect starts at `r-develop`. `r-review` pushes the slice on one branch and opens the pull request with `make pull-request`, which first closes the task on that branch. `r-release` merges it into the default branch when CI passed and `make merge-check` finds no reason to wait, as [R-2026-12-28-26e](docs/requirements/release.md#r-2026-12-28-26e) says. The merge publishes only when the repository variable `AUTO_PUBLISH` is `true`.
 
 ![You bring an idea to plan. The stages r-plan, r-develop, r-review, and r-release follow in order. r-plan, r-develop, and r-review ask r-record to write the board: the roadmap, the history file, the rules, and the glossary. r-develop writes code and tests. A test names the rule that it proves, and make test checks that line.](docs/diagrams/board-map.svg)
 
@@ -61,7 +61,7 @@ A product repository keeps three kinds of document beside the code. The roadmap 
 3. Decide. If the plan makes a choice that must hold later, `r-record` writes it as a rule: a requirement row, a sentence in a fitting ADR, or a new ADR.
 4. Implement. `r-develop` reads the rules, writes the code, and writes the tests. Each test names the rule that it proves in a line `id:`. The history file gets the Develop section.
 5. Review. `r-review` runs the gates and the installed checks and compares the change with the rules. A finding goes to the history file. A defect that stays open becomes a new roadmap row.
-6. Close and release. `r-review` runs `make pull-request`, which closes the slice on the branch before it opens the pull request. `make history-close` of `r-record` deletes the history file, the roadmap row, and the proposal. The text of the history file goes into the description of the pull request, and Git keeps all three. After your test, `r-release` merges the branch when CI passed.
+6. Close and release. `r-review` runs `make pull-request`, which closes the slice on the branch before it opens the pull request. `make history-close` of `r-record` deletes the history file, the roadmap row, and the proposal. The text of the history file goes into the description of the pull request, and Git keeps all three. `r-release` merges the branch when CI passed and `make merge-check` passes, or when you approve the merge.
 
 The diagram is `docs/diagrams/board-map.svg`. A change that alters what it shows updates it in the same commit.
 

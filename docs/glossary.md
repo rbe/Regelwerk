@@ -15,6 +15,7 @@ Each row is one term that the user and the agents use for one thing. `r-record` 
 | host target | A Make target of a project that runs a tool on the host, because a container cannot reach what it needs; `HOST_TARGETS` names it, and no CI job runs it. | `skills/r-project-setup/references/makefile.md` |
 | launcher | The script that `make install` writes to `PREFIX/bin/IMAGE_NAME` (the name in lower case) when `INSTALL_LAUNCHER = 1`; it runs the image of the project. | `skills/r-github-pipeline/templates/launcher.sh` |
 | local image | The image that `make image` builds and tags `localhost/NAME:local` only (NAME in lower case); only `publish-container` gives it the registry name. | `skills/r-github-pipeline/container.mk` |
+| merge check | The target `make merge-check`, which says whether an agent may merge a branch without the owner. It is no gate. | `skills/r-github-pipeline/scripts/merge-check.sh` |
 | owner | The human who decides the direction and answers the questions of a project. | none |
 | pod | The Podman pod `NAME-pod` that `make run` starts: the image of the project and the members of `POD_MEMBERS_CMD`, with one published port. | `skills/r-github-pipeline/container.mk` |
 | pod test | The integration tests that `make pod-test` runs against the image and its members in the pod `NAME-test-pod`. `make integration` runs it when `POD_TEST_CMD` is set. | `skills/r-github-pipeline/container.mk` |
