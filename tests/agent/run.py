@@ -43,6 +43,8 @@ def create_project(folder: Path, case: Case) -> Path:
     project.mkdir()
     write(project, PROJECT)
     shutil.copytree(ROOT / "skills", project / ".claude" / "skills")
+    toon = project / ".claude/skills/r-record/scripts/toon.py"
+    subprocess.run([sys.executable, toon], cwd=project, capture_output=True, check=True)
     git(project, "init", "-q", "-b", "main")
     git(project, "config", "user.name", "Owner")
     git(project, "config", "user.email", "owner@example.invalid")
@@ -90,11 +92,14 @@ def run_case(case: Case, number: int, model: str, budget: str, out: Path) -> Out
         cost = float(result.get("total_cost_usd") or 0)
         name = f"{case.name}-{number}"
         (out / f"{name}.md").write_text(answer + "\n", encoding="utf-8")
-        (out / f"{name}.diff").write_text(diff(project), encoding="utf-8")
         kind = str(result.get("subtype", ""))
         if result.get("is_error") or kind.startswith("error"):
             return Outcome(case, [], cost, error=answer or kind or "no reason given")
-        return Outcome(case, case.check(project, answer), cost)
+        try:
+            (out / f"{name}.diff").write_text(diff(project), encoding="utf-8")
+            return Outcome(case, case.check(project, answer), cost)
+        except subprocess.CalledProcessError as error:
+            return Outcome(case, [], cost, error=f"Git failed: {error.stderr.strip()}")
 
 
 def report(outcomes: list[Outcome], model: str) -> str:

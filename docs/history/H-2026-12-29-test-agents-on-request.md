@@ -15,7 +15,7 @@ proposals: []
 
 ## Develop
 
-`make agent-test` runs `tests/agent/run.py` in a container with the repository read-only. `tests/agent/cases.py` holds the five cases. The unit tests put a shell script in the place of the agent. It does the right work of each case, and wrong work in 12 ways, and each check gave the expected verdict. The container path ran once with an invalid key: the agent started, and the report said `did not run`.
+`make agent-test` runs `tests/agent/run.py` in a container that holds only the skills and the cases, read-only. `tests/agent/cases.py` holds the five cases. The unit tests put a shell script in the place of the agent. It does the right work of each case, and wrong work in 12 ways, and each check gave the expected verdict. The container path ran once with an invalid key: the agent started, and the report said `did not run`.
 
 No real agent did a case yet, because this session has no login for one. So the cases are not measured, and the first real run can show that a prompt or a check needs a change.
 
@@ -32,6 +32,8 @@ An independent agent read the change with the scope. It found 7 points, and all 
 - The gates of the test project could not pass. A unit test now proves that they do.
 - The saved diff left out new files, and old results stayed.
 - The container held the whole working copy. It now holds the skills and the cases.
+
+A new agent read the fixes once. It found that the gates of the test project still failed, and two new faults: a locked Git index stopped the whole run, and a right answer without the word "tag" failed. All are fixed, each with a test.
 
 An answer that stops at the budget now counts as not run.
 
