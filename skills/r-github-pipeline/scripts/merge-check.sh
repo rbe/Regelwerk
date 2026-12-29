@@ -19,10 +19,12 @@ diff_report=build/coverage/diff.md
 # An installed skill holds this script, so a change of it always waits.
 always_held='.claude/skills/r-* .claude/hooks/ .claude/settings.json'
 # The files that say what the format, lint, and coverage gates check.
-gate_files='*.editorconfig *eslint.config.* *.eslintrc* *.eslintignore *.prettierrc* *prettier.config.* *.prettierignore *tsconfig*.json *ruff.toml *.coveragerc *.shellcheckrc *checkstyle*.xml *checkstyle/* *codenarc/* *.golangci.*'
+gate_files='*.editorconfig *.editorconfig-checker.json *.ecrc *eslint.config.* *.eslintrc* *.eslintignore *.prettierrc* *prettier.config.* *.prettierignore *tsconfig*.json *ruff.toml *.coveragerc *.shellcheckrc *checkstyle*.xml *checkstyle/* *codenarc/* *.golangci.* *vitest.config.* *jest.config.*'
+gate_scripts='"(pre|post)?(lint|format|test|coverage|typecheck)[^"]*"[[:space:]]*:'
+gate_sections='^[[]+tool[.](ruff|coverage|pytest|mypy|pyright|black|isort)'
 settings='MERGE_(HOLD_FILES|COVERAGE_MIN|WITHOUT_CI)|BOARD_FILES'
 gate_settings='(^|[^A-Z_])((FORMAT|LINT|TEST|INTEGRATION|COVERAGE|POD_TEST)_CMD|NODE_TYPECHECK|CONTAINER_GATES)([^A-Z_]|$)'
-test_lists='^[[:space:]]*((override|export)[[:space:]]+)?[A-Z_]+_TESTS[[:space:]]*[:?+]*='
+test_lists='^[[:space:]]*((override|export)[[:space:]]+)?[A-Z0-9_]+_TESTS[[:space:]]*[:?+]*='
 source_path='\.(py|[cm]?[jt]sx?|java|groovy|go|sh|bash)$'
 test_path='(^|/)(tests?|__tests__)/|(^|/)test_[^/]*\.py$|_test\.(go|py)$|\.(test|spec)\.[cm]?[jt]sx?$|\.bats$|(Tests?|Spec)\.(java|groovy)$'
 test_start='^[[:space:]]*((async )?def test|func Test|@Test([^A-Za-z]|$)|@ParameterizedTest|(it|test)(\.each.*)?\(|@test |def ")'
@@ -84,16 +86,34 @@ check_files() {
   fi
 }
 
-# Prints the lines of the makefiles of a commit that match a pattern, each as
-# one line, also when the makefile continues it with a backslash.
+# Prints the lines of the makefiles of a commit that match a pattern. A line
+# that a backslash continues, and a define block, count as one line.
 settings_at() {
   text=$(git grep -hE '' "$1" -- Makefile '*.mk' || true)
-  printf '%s\n' "$text" | awk '{ while (sub(/\\$/, "") && (getline more) > 0) $0 = $0 more; print }' | only "$2"
+  printf '%s\n' "$text" | awk '{
+    while (sub(/\\$/, "") && (getline more) > 0) $0 = $0 more
+    if (/^[ \t]*((override|export)[ \t]+)?define[ \t]/)
+      while ((getline more) > 0) { $0 = $0 " " more; if (more ~ /^[ \t]*endef/) break }
+    print
+  }' | only "$2"
 }
 
-# Prints each word of the test lists of a commit on its own line.
+# Prints each entry of the test lists of a commit on its own line, after the
+# name of its list.
 listed_tests_at() {
-  settings_at "$1" "$test_lists" | tr -s '[:space:]' '\n' | sort -u
+  settings_at "$1" "$test_lists" | awk '{
+    name = $0; sub(/[ \t]*[:?+]*=.*/, "", name); sub(/^.*[ \t]/, "", name)
+    sub(/^[^=]*=/, "")
+    for (i = 1; i <= NF; i++) print name, $i
+  }'
+}
+
+# Prints the scripts of package.json and the sections of pyproject.toml that
+# a gate reads. The rest of these files, such as a dependency, may change.
+gate_parts_at() {
+  git grep -hE "$gate_scripts" "$1" -- '*package.json' || true
+  sections=$(git grep -hE '' "$1" -- '*pyproject.toml' || true)
+  printf '%s\n' "$sections" | SECTION=$gate_sections awk '/^[[]/ { keep = ($0 ~ ENVIRON["SECTION"]) } keep && NF'
 }
 
 check_settings() {
@@ -107,10 +127,15 @@ check_settings() {
   if [ "$before" != "$after" ]; then
     wait_for_owner "the change alters the command of a gate in a makefile."
   fi
+  before=$(gate_parts_at "$base")
+  after=$(gate_parts_at HEAD)
+  if [ "$before" != "$after" ]; then
+    wait_for_owner "the change alters a gate script in package.json or a tool section in pyproject.toml."
+  fi
   before=$(listed_tests_at "$base")
   after=$(listed_tests_at HEAD)
-  kept=$(printf '%s\n' "$before" | grep -cxF -e "$after" || true)
-  if [ "$kept" -lt "$(printf '%s\n' "$before" | grep -c '')" ]; then
+  lost=$(printf '%s\n' "$before" | grep -vxF -e "$after" || true)
+  if [ -n "$lost" ]; then
     wait_for_owner "the change removes an entry from a list of tests in a makefile."
   fi
 }

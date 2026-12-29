@@ -23,4 +23,12 @@ shell: POSIX `sh` and `awk`. python: the tests.
 
 ## Review
 
-Not invoked yet.
+security: no secret in the diff and no listener added, and neither script runs a part of its input. privacy, ux-ui-design, api-design, and observability: do not apply, because the change has no data, screen, or route, and adds no log. performance: a command of 100 KB takes at most 1.4 seconds.
+
+An independent review found 13 faults in the first version, such as a here-string that hid the next command. All are fixed and have tests. The hook tests passed with mawk, gawk, BusyBox, and the awk of macOS.
+
+Gates: all six passed.
+
+Left alone: a bypass in a variable, an alias, or a script file, and `git merge --no-verify`.
+
+regression: test_another_way_to_write_the_bypass_is_refused failed on the old code.
