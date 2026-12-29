@@ -41,6 +41,8 @@ The general rules in `CLAUDE.md` apply.
 - A method that first rejects bad input and then does one computation does one thing.
 - The expected value of a test comes from the requirement, not from the output of the code. A copied output also keeps a fault.
 - Before a refactoring, the behaviour that must stay has tests, and they pass. If tests are missing, write them first and run them on the old code.
+- Before you delete code that looks unused, search the whole repository for its name, also in strings, configuration, and templates. Look for imports and calls whose name the program builds at run time.
+  A search does not find a user outside the repository. If the code belongs to a published interface, such as a package, a route, or a command, ask the owner before you delete it.
 - A test that writes, changes, or deletes data uses an instance that the test created, such as a temporary folder or a test database. It never uses the data of a user or of a running system.
 - A regression test fails on the code before the fix. Run it once against the old code to prove this.
 - A test of a product repository proves the facts of that project. It does not test what this skill collection installs or owns.

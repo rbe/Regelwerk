@@ -1769,10 +1769,24 @@ class MakeAndPodmanInterfaceTest(unittest.TestCase):
             "6. A decorative icon is hidden from assistive technology."
             " An icon-only control has an accessible name.",
             "7. No content flashes more than three times in one second.",
-            "8. A dialog returns focus to the control that opened it.",
+            "The area of a control that reacts to a pointer is at least 24 by 24 CSS"
+            " pixels.",
+            "8. While a modal dialog is open, the keyboard focus stays inside it, and"
+            " the keyboard can close it. A dialog returns focus to the control that"
+            " opened it.",
         ):
             self.assertIn(sentence, text)
         self.assertEqual(text.count("contrast"), 1)
+
+    def test_develop_searches_for_hidden_uses_before_it_deletes_code(self):
+        """id: R-2026-12-29-r5m"""
+        text = self.skill_text("r-develop")
+        for sentence in (
+            "- Before you delete code that looks unused, search the whole repository"
+            " for its name, also in strings, configuration, and templates.",
+            "ask the owner before you delete it.",
+        ):
+            self.assertIn(sentence, text)
 
     def test_upgrade_skills_update_one_component_with_a_baseline(self):
         """id: R-104"""
