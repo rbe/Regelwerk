@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The workflow template of r-github-pipeline: update job, docs, and deps blocks."""
+"""The workflow templates of r-github-pipeline: jobs, blocks, and pinned actions."""
 
 import re
 import unittest
@@ -8,6 +8,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATE = ROOT / "skills" / "r-github-pipeline" / "templates" / "ci.yml"
 COLLECTION_CI = ROOT / ".github" / "workflows" / "ci.yml"
+WORKFLOWS = [*TEMPLATE.parent.glob("*.yml"), *COLLECTION_CI.parent.glob("*.yml")]
+
+
+def actions(text):
+    """The text after each `uses:` of a workflow."""
+    return re.findall(r"(?m)^[ -]*uses:[ ]*(.*)$", text)
 
 
 def jobs(text):
@@ -49,9 +55,9 @@ class WorkflowTemplate(unittest.TestCase):
             "actions: write",
         ):
             self.assertIn(f"      {permission}\n", job)
-        self.assertIn(
-            "      - uses: actions/checkout@v7\n        with:\n          fetch-depth: 0\n",
+        self.assertRegex(
             job,
+            r"      - uses: actions/checkout@.+\n        with:\n          fetch-depth: 0\n",
         )
         self.assertIn("      - run: make skills-update-ci\n", job)
         self.assertNotIn("needs:", job)
@@ -123,9 +129,9 @@ class WorkflowTemplate(unittest.TestCase):
     def test_publish_takes_dist_when_the_build_uploaded_it(self):
         """id: R-126"""
         job = " ".join(self.jobs["publish-container"].split())
-        self.assertIn(
-            "download-artifact@v8 with: pattern: dist merge-multiple: true path: build/dist",
+        self.assertRegex(
             job,
+            r"download-artifact@\S+ # \S+ with: pattern: dist merge-multiple: true path: build/dist",
         )
 
     def test_the_template_has_no_github_release_job(self):
@@ -174,9 +180,9 @@ class WorkflowTemplate(unittest.TestCase):
         self.assertIn("hashFiles('build/deps/**') != ''", self.jobs["setup"])
         for name in ("build", "test", "docs"):
             job = " ".join(self.jobs[name].split())
-            self.assertIn(
-                "download-artifact@v8 with: pattern: deps merge-multiple: true path: build/deps",
+            self.assertRegex(
                 job,
+                r"download-artifact@\S+ # \S+ with: pattern: deps merge-multiple: true path: build/deps",
                 name,
             )
 
@@ -253,6 +259,31 @@ class CollectionWorkflow(unittest.TestCase):
             tag.index("      - run: make release-dispatch\n"),
         )
         self.assertIn("GH_TOKEN: ${{ github.token }}", tag)
+
+
+class PinnedActions(unittest.TestCase):
+    PINNED = re.compile(r"([\w.-]+/[\w./-]+)@([0-9a-f]{40}) # (v\d+\.\d+\.\d+)")
+
+    def test_each_action_is_named_by_its_commit_and_its_version(self):
+        """id: R-2026-12-29-9m9"""
+        self.assertEqual(len(WORKFLOWS), 3)
+        for path in WORKFLOWS:
+            text = path.read_text(encoding="utf-8")
+            self.assertEqual(len(actions(text)), text.count("uses:"), path.name)
+            for action in actions(text):
+                with self.subTest(file=path.name, action=action):
+                    self.assertRegex(action, rf"^{self.PINNED.pattern}$")
+
+    def test_each_action_has_one_commit_in_every_workflow(self):
+        """id: R-2026-12-29-9m9"""
+        pins = {}
+        for path in WORKFLOWS:
+            for action in actions(path.read_text(encoding="utf-8")):
+                name, commit, version = self.PINNED.match(action).groups()
+                repository = "/".join(name.split("/")[:2])
+                pins.setdefault(repository, set()).add((commit, version))
+        several = {name: found for name, found in pins.items() if len(found) > 1}
+        self.assertEqual(several, {})
 
 
 if __name__ == "__main__":

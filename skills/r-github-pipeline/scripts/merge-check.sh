@@ -67,12 +67,14 @@ check_gates() {
 }
 
 check_files() {
+  # SC2086: the variable is a list of paths, so the shell must split it.
   # shellcheck disable=SC2086
   held=$(git_plain diff --no-renames --name-only "$base" HEAD -- $always_held $MERGE_HOLD_FILES)
   if [ -n "$held" ]; then
     held=$(printf '%s\n' "$held" | one_line)
     wait_for_owner "the change touches files that wait: $held"
   fi
+  # SC2086: the variable is a list of paths, so the shell must split it.
   # shellcheck disable=SC2086
   weaker=$(git_plain diff --no-renames --name-only "$base" HEAD -- $gate_files)
   if [ -n "$weaker" ]; then
