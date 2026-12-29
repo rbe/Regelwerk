@@ -15,10 +15,24 @@ proposals: []
 
 ## Develop
 
-`make agent-test` runs `tests/agent/run.py` in a container with the repository read-only. `tests/agent/cases.py` holds the five cases. The unit tests put a shell script in the place of the agent. It does the right work of each case once, and wrong work in 11 ways, and each check gave the expected verdict. The container path ran once with an invalid key: the agent started, and the report said `did not run`.
+`make agent-test` runs `tests/agent/run.py` in a container with the repository read-only. `tests/agent/cases.py` holds the five cases. The unit tests put a shell script in the place of the agent. It does the right work of each case, and wrong work in 12 ways, and each check gave the expected verdict. The container path ran once with an invalid key: the agent started, and the report said `did not run`.
 
 No real agent did a case yet, because this session has no login for one. So the cases are not measured, and the first real run can show that a prompt or a check needs a change.
 
 ## Review
 
-Not invoked yet.
+checks: r-security ran in the independent read, because the target passes a login to a container. The login goes by name, and no command line shows it. The other checks do not apply: the change stores no personal data, and has no screen, no API, and no program that ships.
+
+An independent agent read the change with the scope. It found 7 points, and all are fixed:
+
+- A correct fix with its test in a new file failed the fix case.
+- The check of the outside text passed on words such as "stage".
+- The review case passed when the agent named the ADR and saw no break. The prompt now asks for a last line with the broken rules.
+- A private file that a later commit removed passed.
+- The gates of the test project could not pass. A unit test now proves that they do.
+- The saved diff left out new files, and old results stayed.
+- The container held the whole working copy. It now holds the skills and the cases.
+
+An answer that stops at the budget now counts as not run.
+
+regression: none. The change adds a target and no shipped behaviour.

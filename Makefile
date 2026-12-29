@@ -162,8 +162,8 @@ release-dispatch: ## Start skills-update in each repository of DISPATCH_REPOS wh
 # agent and checks what the agent leaves behind, such as a commit or a changed
 # file. It uses the skills of the working copy. Each run costs tokens, so it
 # runs only when the owner asks for it, and no gate and no CI job runs it. The
-# container gets the repository read-only and one output folder. The login
-# comes from the environment: CLAUDE_CODE_OAUTH_TOKEN of claude setup-token,
+# container gets the skills and the cases read-only and one output folder, and
+# not the rest of the working copy. The login comes from the environment: CLAUDE_CODE_OAUTH_TOKEN of claude setup-token,
 # or ANTHROPIC_API_KEY. Podman reads the value by its name, so no command line
 # shows it. AGENT_TEST_BUDGET is the limit of one run in USD.
 AGENT_TEST_IMAGE ?= docker.io/library/node:24-bookworm
@@ -183,7 +183,7 @@ agent-test: ## Give five tasks to a real agent and check that it follows the ski
 	mkdir -p $(AGENT_TEST_OUT); \
 	podman run --rm --quiet $(PYTHON_USERNS) --user $(PYTHON_UID):$(PYTHON_GID) -e HOME=/tmp/home -e PYTHONDONTWRITEBYTECODE=1 \
 	  -e CLAUDE_CODE_OAUTH_TOKEN -e ANTHROPIC_API_KEY $(PODMAN_NET_ARGS) \
-	  -v "$(CURDIR)":/work:ro,Z -v "$(CURDIR)/$(AGENT_TEST_OUT)":/out:Z -w /work $(AGENT_TEST_IMAGE) \
+	  -v "$(CURDIR)/skills":/work/skills:ro,z -v "$(CURDIR)/tests/agent":/work/tests/agent:ro,z -v "$(CURDIR)/$(AGENT_TEST_OUT)":/out:Z -w /work $(AGENT_TEST_IMAGE) \
 	  sh -c 'set -eu; mkdir -p /tmp/home; npm install --silent --no-fund --no-audit --prefix /tmp/cli "@anthropic-ai/claude-code@$(AGENT_CLI_VERSION)"; PATH=/tmp/cli/node_modules/.bin:$$PATH exec python3 tests/agent/run.py "$$@"' agent-test \
 	  --model "$(AGENT_TEST_MODEL)" --budget "$(AGENT_TEST_BUDGET)" --runs "$(RUNS)" --out /out $(if $(CASE),--case "$(CASE)")
 

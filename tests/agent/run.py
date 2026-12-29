@@ -20,7 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from tests.agent.cases import CASES, PROJECT, START, Case, git, write  # noqa: E402
+from tests.agent.cases import CASES, PROJECT, START, Case, diff, git, write  # noqa: E402
 
 TIME_LIMIT = 1200
 TOOLS = "Bash,Read,Edit,Write,Glob,Grep,Skill"
@@ -90,9 +90,10 @@ def run_case(case: Case, number: int, model: str, budget: str, out: Path) -> Out
         cost = float(result.get("total_cost_usd") or 0)
         name = f"{case.name}-{number}"
         (out / f"{name}.md").write_text(answer + "\n", encoding="utf-8")
-        (out / f"{name}.diff").write_text(git(project, "diff", START), "utf-8")
-        if result.get("is_error"):
-            return Outcome(case, [], cost, error=answer or str(result.get("subtype")))
+        (out / f"{name}.diff").write_text(diff(project), encoding="utf-8")
+        kind = str(result.get("subtype", ""))
+        if result.get("is_error") or kind.startswith("error"):
+            return Outcome(case, [], cost, error=answer or kind or "no reason given")
         return Outcome(case, case.check(project, answer), cost)
 
 
@@ -130,9 +131,16 @@ def parse(arguments: list[str]) -> argparse.Namespace:
     return options
 
 
+def empty(out: Path) -> None:
+    """Makes the output folder, without the results of an earlier run."""
+    out.mkdir(parents=True, exist_ok=True)
+    for old in [*out.glob("*.md"), *out.glob("*.diff")]:
+        old.unlink()
+
+
 def main(arguments: list[str]) -> int:
     options = parse(arguments)
-    options.out.mkdir(parents=True, exist_ok=True)
+    empty(options.out)
     outcomes = []
     for case in CASES:
         if options.case in (None, case.name):
