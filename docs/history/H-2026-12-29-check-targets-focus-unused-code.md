@@ -19,8 +19,15 @@ The checks extend the numbers 2 and 8 of `r-ux-ui-design`, so no number moves. T
 
 ## Review
 
-checks: none apply. The change adds rule text and no program, screen, or interface.
+The change adds rule text and one test, and no program.
 
-An independent agent read the change and found four small points. The check named two of the five exceptions of the size and described one of them too loosely, the test did not prove the whole row, and two sentences were too long. All are fixed.
+- security: does not apply, the change has no listener, secret, input, or command.
+- privacy: does not apply, the change has no personal data.
+- ux-ui-design: does not apply, the change has no screen.
+- api-design: does not apply, the change has no route and no export.
+- observability: does not apply, the change starts no program and prints no message.
+- performance: does not apply, the change reads no data.
+
+An independent agent read the change and found four small points. The check named two of the five exceptions of the size and described one of them too loosely. The test did not prove the whole row, and two sentences were too long. All are fixed. A new agent read the fixes once and found three small faults in the documents, which are fixed too.
 
 regression: none. The change adds rules and removes none.
