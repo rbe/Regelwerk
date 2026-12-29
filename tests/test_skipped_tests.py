@@ -10,6 +10,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from tests import support
 
@@ -21,7 +22,7 @@ OUTPUTS = {
     "unittest that failed": "Ran 3 tests in 0.1s\n\nFAILED (failures=1, skipped=1)\n",
     "pytest -q": ".s    [100%]\n1 passed, 1 skipped in 0.01s\n",
     "pytest": "test_x.py .s [100%]\n\n==== 1 passed, 1 skipped in 0.03s ====\n",
-    "node --test as TAP": "ok 1 - a\nok 2 - b # SKIP\n# pass 1\n# skipped 1\n# todo 0\n",
+    "node --test as TAP": "TAP version 13\nok 1 - a\nok 2 - b # SKIP\n1..2\n# pass 1\n# skipped 1\n# todo 0\n",
     "node --test as spec": "ℹ pass 1\nℹ skipped 1\nℹ todo 0\n",
     "Vitest": " Test Files  1 passed (1)\n      Tests  1 passed | 1 skipped (2)\n",
     "Vitest in colour": "\x1b[2m      Tests \x1b[22m \x1b[32m1 passed\x1b[39m | \x1b[33m1 skipped\x1b[39m (2)\n",
@@ -79,8 +80,14 @@ class SkippedTestsTest(unittest.TestCase):
 
     def test_two_runners_in_one_log_add_up(self):
         """id: R-2026-12-29-9d8"""
-        both = OUTPUTS["pytest"] + OUTPUTS["Vitest"]
-        self.assertEqual(self.count(both), "2")
+        for first, second in (
+            ("pytest", "Vitest"),
+            ("bats", "node --test as TAP"),
+            ("node --test as TAP", "bats"),
+            ("bats", "node --test as spec"),
+        ):
+            with self.subTest(f"{first}, {second}"):
+                self.assertEqual(self.count(OUTPUTS[first] + OUTPUTS[second]), "2")
 
     def test_a_run_that_names_no_result_is_unknown(self):
         """id: R-2026-12-29-9d8"""
@@ -95,13 +102,23 @@ class SkippedTestsTest(unittest.TestCase):
         self.suite("node_modules/x/test-results", 7, written_at=2000)
         self.assertEqual(self.count("BUILD SUCCESSFUL in 1s\n"), "2")
 
-    def make(self, target, ci=False):
+    def test_a_gradle_task_that_was_up_to_date_makes_the_number_a_minimum(self):
+        """id: R-2026-12-29-9d8"""
+        self.suite("server/build/test-results/test", 2, written_at=2000)
+        log = "> Task :server:compileTestJava UP-TO-DATE\n> Task :server:test\n"
+        self.assertEqual(self.count(log), "2")
+        for task in (":office:test UP-TO-DATE", ":office:containerTest FROM-CACHE"):
+            with self.subTest(task):
+                self.assertEqual(self.count(f"{log}> Task {task}\n"), "at least 2")
+
+    def make(self, target, ci=False, exit_code=0):
         """Runs a target of a project whose tests skip one test."""
         shutil.copytree(
             ROOT / "skills", self.root / ".claude" / "skills", dirs_exist_ok=True
         )
         (self.root / "Makefile").write_text(
-            "INTEGRATION_CMD = @echo 'OK (skipped=1)'\nLINT_CMD = @echo 'OK (skipped=1)'\n"
+            f"INTEGRATION_CMD = @echo 'OK (skipped=1)'; exit {exit_code}\n"
+            "LINT_CMD = @echo 'OK (skipped=1)'\n"
             "include .claude/skills/r-project-setup/project.mk\n",
             encoding="utf-8",
         )
@@ -122,6 +139,24 @@ class SkippedTestsTest(unittest.TestCase):
             [path.name for path in (self.root / "build/logs").iterdir()],
             ["integration.log"],
         )
+
+    def test_the_line_of_a_failed_test_target_names_the_number(self):
+        """id: R-2026-12-29-9d8"""
+        result = self.make("integration", exit_code=1)
+        self.assertRegex(
+            result.stderr, r"integration: failed with exit \d+ .* Skipped tests: 1\. Log"
+        )
+
+    def test_a_failed_search_for_gradle_results_keeps_the_count_of_the_log(self):
+        """id: R-2026-12-29-9d8"""
+        tools = self.root / "bin"
+        tools.mkdir()
+        find = tools / "find"
+        find.write_text("#!/bin/sh\necho 'find: denied' >&2\nexit 1\n", encoding="utf-8")
+        find.chmod(0o755)
+        path = f"{tools}{os.pathsep}{os.environ['PATH']}"
+        with mock.patch.dict(os.environ, PATH=path):
+            self.assertEqual(self.count("OK (skipped=1)\n"), "1")
 
     def test_the_summary_of_a_test_target_names_the_number_in_ci(self):
         """id: R-2026-12-29-9d8"""

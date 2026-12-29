@@ -75,7 +75,7 @@ LOG_RUN_STATUS = $(if $(LOG_DRY_RUN),$(MAKE) --no-print-directory $(2); st=$$?,$
 # For a target of SKIP_COUNT_TARGETS, the line and the summary also say how
 # many tests the run skipped, because a skipped test did not run.
 SKIP_COUNT_TARGETS = test integration pod-test
-SKIP_COUNT = $(if $(filter $(1),$(SKIP_COUNT_TARGETS)),skips=" Skipped tests: $$(sh $(CONTRACT_DIR)/scripts/skipped-tests.sh "$$log" "$$log.start").",skips=)
+SKIP_COUNT = $(if $(filter $(1),$(SKIP_COUNT_TARGETS)),skips=" Skipped tests: $$(sh $(CONTRACT_DIR)/scripts/skipped-tests.sh "$$log" "$$log.start" || echo unknown).",skips=)
 define LOG_RUN_LOGGED
 mkdir -p build/logs build/summaries; \
 log=build/logs/$(1).log; \
@@ -100,7 +100,7 @@ else \
   elif [ "$$st" -eq 0 ]; then \
     printf '%s: passed in %s s.%s Log: %s (%s lines).\n' '$(1)' "$$secs" "$$skips" "$$log" "$$lines"; \
   else \
-    printf '%s: failed with exit %s after %s s. Log: %s (%s lines). The last %s lines:\n' '$(1)' "$$st" "$$secs" "$$log" "$$lines" '$(LOG_TAIL)' >&2; \
+    printf '%s: failed with exit %s after %s s.%s Log: %s (%s lines). The last %s lines:\n' '$(1)' "$$st" "$$secs" "$$skips" "$$log" "$$lines" '$(LOG_TAIL)' >&2; \
     tail -n $(LOG_TAIL) "$$log" >&2; \
   fi; \
 fi

@@ -7,9 +7,9 @@
 # began. The script counts the skipped tests that a runner names in LOG:
 # unittest, pytest, node --test, Vitest, Jest, bats, and go test -v. Gradle
 # prints no count, so the script also reads each TEST-*.xml under a
-# test-results folder that is newer than START. "unknown" says that no runner
-# named a result: go test without -v, a Gradle task that was up to date, or a
-# command that runs no test.
+# test-results folder that is newer than START. "at least N" says that Gradle did not
+# run a test task again, because it was up to date. "unknown" says that no
+# runner named a result: go test without -v, or a command that runs no test.
 set -eu
 log=$1
 start=$2
@@ -20,7 +20,9 @@ new_suites() {
     -o -path '*/test-results/*' -name 'TEST-*.xml' -newer "$start" -exec grep -h '<testsuite ' '{}' ';'
 }
 
-suites=$(new_suites)
+# An unreadable folder makes find fail. Its message stays on the terminal, and
+# the log still counts.
+suites=$(new_suites) || true
 {
   cat "$log"
   printf '\n%s\n' "$suites"
@@ -42,8 +44,10 @@ suites=$(new_suites)
   }
   # pytest: "3 passed, 2 skipped in 0.10s"
   /^=* ?[0-9]+ (passed|failed|skipped|deselected|xfailed|xpassed|warning|error).* in [0-9.:]+ ?s/ { found(before("skipped")); next }
-  # node --test: "# skipped 2". It also writes TAP lines, and this sum replaces them.
-  /^[^ ]+ skipped [0-9]+$/ { found($3 + 0); node = 1; next }
+  # node --test: "# skipped 2" in TAP, with the sum of the lines since "TAP
+  # version", so the sum replaces them. The spec form has no such lines.
+  /^TAP version/ { before_node = tap; next }
+  /^[^ ]+ skipped [0-9]+$/ { found($3 + 0); if ($1 == "#") tap = before_node; next }
   # Vitest: "Tests  3 passed | 2 skipped (5)". Jest: "Tests: 2 skipped, 5 total"
   /^ *Tests:? +[0-9]+ / { found(before("skipped")); next }
   # bats on a terminal: "5 tests, 0 failures, 2 skipped"
@@ -57,4 +61,6 @@ suites=$(new_suites)
     if (match($0, / skipped="[0-9]+"/)) count = substr($0, RSTART + 10, RLENGTH - 11)
     found(count + 0)
   }
-  END { print seen ? skipped + (node ? 0 : tap) : "unknown" }'
+  # Gradle did not run this test task again, so its skipped tests are missing.
+  /^> Task .*:([A-Za-z]*T|t)est (UP-TO-DATE|FROM-CACHE)$/ { partial = "at least " }
+  END { print seen ? partial (skipped + tap) : "unknown" }'
