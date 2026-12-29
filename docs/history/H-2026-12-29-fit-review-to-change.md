@@ -21,4 +21,12 @@ The agent chose three points that the ideas left open. A small change has at mos
 
 ## Review
 
-Not invoked yet.
+python: no Python file changed. shell: one comment in `host-targets.sh`. security, privacy, ux-ui-design, api-design, observability, performance: not applicable, because the change has only text of skills and no program behaviour. The new rules went through the reviewer.
+
+`r-reviewer` returned 10 findings, and all were fixed. The main ones: access control was missing in the list of changes that are never small, nothing recorded the scope when `r-plan` did not run, and the second read had no form of answer. The second read found 1 finding half fixed and 4 small faults, and these are fixed. The first run of the gates failed, because `rules.md` had 7 words more than its limit of 870. The lint rule is now shorter.
+
+All six gates passed after the last edit. Left alone: two `shellcheck disable` lines in `merge-check.sh` have no reason yet. That file waits for the owner, so the reason comes with the next change of that file.
+
+No agent run measured how the new steps change a review.
+
+regression: none, this change fixes no fault.
