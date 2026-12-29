@@ -5,6 +5,7 @@ Each row is one term that the user and the agents use for one thing. `r-record` 
 | Term | Meaning | Path |
 | --- | --- | --- |
 | ADR | An architecture decision record: one architecture or development rule of a product repository. | `docs/adr/` in a product repository |
+| agent test | The target `make agent-test`: five tasks for a real agent, and a check of what the agent leaves behind. It runs only when the owner asks for it. | `tests/agent/` |
 | board | The documents under `docs/` that hold the work, the rules, the plans, and the history. | `docs/` |
 | dev server | The server that `make dev` starts from the source of a Node project when `DEV_SERVER = 1`, so a change shows without a build. | `skills/r-node/node.mk` |
 | divergence | A difference between a project and the pipeline rules that the "Allowed" list of `references/contract.md` does not permit; the project records the rule, what differs, and why. | `docs/pipeline-rules.md` in a product repository |
