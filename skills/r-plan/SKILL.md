@@ -26,7 +26,7 @@ The general rules in `CLAUDE.md` apply.
    If the boundary keeps the slice out of a package, name each existing function of that package that the slice needs. Say whether the slice moves it, exports it, or repeats it.
    If that sentence is missing, stop.
 5. Evaluate architecture, scalability, and code quality against the constraints of this system. Prefer the smallest design that stays operable and maintainable.
-   When a choice is expensive to reverse, name the options, recommend one, and wait. Otherwise implement it in small modules.
+   When a choice is expensive to reverse, name the options, recommend one, and wait. Otherwise choose the smallest design yourself and go on.
 6. If the owner answers a choice that must hold, ask `r-record` where it goes: a requirement row, a sentence in an ADR, or a new ADR.
    A storage format, a protocol, and the interface of a library are expensive to reverse, so each is an ADR. The project is a library when the entry file says it ships as a library package.
    For a library interface, the ADR is the public names and their signatures. What a function does is requirement rows.
