@@ -5,7 +5,6 @@ An agent reads such a character, and the owner who reviews the change does
 not. So a skill could hold an instruction that no review finds.
 """
 
-import fnmatch
 import os
 import tempfile
 import unicodedata
@@ -16,12 +15,11 @@ ROOT = Path(__file__).resolve().parents[1]
 
 # Control, format, private-use, and unassigned characters, and the separators
 # that look like a space or a line end.
-HIDDEN_CATEGORIES = {"Cc", "Cf", "Co", "Cn", "Zl", "Zp", "Zs"}
+HIDDEN_CATEGORIES = {"Cc", "Cf", "Co", "Cn", "Zl", "Zp", "Zs", "Cs"}
+# The folders at the root that Git and the tools write.
+TOOL_FOLDERS = {".git", ".idea", ".ruff_cache", ".venv", "build"}
 VISIBLE = {" ", "\n", "\t"}
 # Blank letters and marks. Their category does not say that they are blank.
-# Local files that .gitignore does not name: a cache with its own .gitignore,
-# and a file that macOS writes.
-LOCAL = [".git", ".ruff_cache", ".DS_Store"]
 BLANKS = {0x034F, 0x115F, 0x1160, 0x17B4, 0x17B5, 0x2800, 0x3164, 0xFFA0}
 BLANKS |= {0x1D159, 0x13441, 0x13442, 0x16FE4}
 VARIATION_SELECTORS = {*range(0xFE00, 0xFE10), *range(0xE0100, 0xE01F0)}
@@ -43,21 +41,20 @@ def named(character):
 
 
 def names(root):
-    """The files of a folder, without what .gitignore leaves out.
+    """The files of the repository, without the ones that tools write.
 
     Git does not list them, because a test container does not hold the Git
-    folder of a worktree.
+    folder of a worktree. A folder of TOOL_FOLDERS is left out only at the root,
+    so a skill cannot hide a file in a folder with such a name.
     """
-    lines = (root / ".gitignore").read_text(encoding="utf-8").splitlines()
-    ignored = LOCAL + [line.strip("/") for line in lines if line[:1] not in "#"]
-
-    def kept(name):
-        return not any(fnmatch.fnmatch(name, pattern) for pattern in ignored)
-
     for folder, folders, files in os.walk(root):
-        folders[:] = [name for name in folders if kept(name)]
-        for name in filter(kept, files):
-            yield (Path(folder) / name).relative_to(root).as_posix()
+        left_out = {"__pycache__"}
+        if Path(folder) == root:
+            left_out |= TOOL_FOLDERS
+        folders[:] = [name for name in folders if name not in left_out]
+        for name in files:
+            if name != ".DS_Store":
+                yield (Path(folder) / name).relative_to(root).as_posix()
 
 
 def findings(path, name):
@@ -119,12 +116,16 @@ class HiddenCharacters(unittest.TestCase):
         """id: R-2026-12-29-jex"""
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            (root / ".gitignore").write_text("build/\n", encoding="utf-8")
-            (root / "build").mkdir()
-            (root / "build" / "log").write_text("\u200b", encoding="utf-8")
+            for name in ("build/log", "skills/build/log"):
+                (root / name).parent.mkdir(parents=True)
+                (root / name).write_text("\u200b", encoding="utf-8")
             (root / "a\u200b.md").write_text("Text\n", encoding="utf-8")
             found = [x for name in names(root) for x in findings(root / name, name)]
-        self.assertEqual(found, ["'a\\u200b.md': U+200B ZERO WIDTH SPACE in the name"])
+        space = "U+200B ZERO WIDTH SPACE"
+        self.assertEqual(
+            sorted(found),
+            [f"'a\\u200b.md': {space} in the name", f"skills/build/log:1: {space}"],
+        )
 
     def test_visible_text_passes(self):
         """id: R-2026-12-29-jex"""

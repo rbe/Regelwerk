@@ -15,12 +15,12 @@ proposals: []
 
 ## Develop
 
-The test reads each file that `.gitignore` does not leave out, and not only the skills, because a makefile and a requirement row reach an agent too. The files of the collection held no hidden character, so no file changed.
+The test reads each file outside the folders that tools write, such as `build/`, and not only the skills, because a makefile and a requirement row reach an agent too. The files of the collection held no hidden character, so no file changed.
 
 ## Review
 
 checks: none apply. The change adds a test and no shipped behaviour.
 
-An independent agent read the change and found four points. The test did not run in a container with a Git worktree, eight invisible characters were missing from the list, file names were not read, and the row did not say that the test refuses more than hidden characters. All are fixed.
+An independent agent read the change and found four points. The test did not run in a container with a Git worktree, eight invisible characters were missing from the list, file names were not read, and the row did not say that the test refuses more than hidden characters. All are fixed. A new agent read the fixes once and found that a committed file in a folder named `build` escaped the test, and that a broken file name passed. Both are fixed.
 
 regression: none. No shipped file changes.
