@@ -133,6 +133,84 @@ class HookBypassTest(GuardTest):
             "sudo git push --no-verify",
         )
 
+    def test_another_way_to_write_the_bypass_is_refused(self):
+        """id: R-127"""
+        self.assert_denied(
+            'bash -c "git push --no-verify"',
+            "sh -ec 'cd repo; git push --no-verify'",
+            "eval 'git push --no-verify'",
+            "GIT_TRACE=1 git push --no-verify",
+            "env A=1 git push --no-verify",
+            "sudo -u me env A=1 /usr/bin/git push --no-verify",
+            "timeout 60 git push --no-verify",
+            'git push "--no-verify"',
+            "git push --no-ver\\ify",
+            "git push --no-verif",
+            "git --no-pager push --no-verify",
+            "git push 2>&1 --no-verify",
+            "git push \\\n  --no-verify",
+            "if true; then git push --no-verify; fi",
+            "(git push --no-verify)",
+            'result="$(git push --no-verify)"',
+            "result=`git push --no-verify`",
+            "bash <<'EOF'\ngit push --no-verify\nEOF",
+            "cat <<'EOF' > note\nit's\nEOF\ngit push --no-verify",
+            "echo $((1 << 2))\ngit push --no-verify",
+            "(( x = 1 << 2 ))\ngit push --no-verify",
+            "grep x <<< 'a b'; git push --no-verify",
+            'bash <<< "git push --no-verify"',
+            'bash -c "cd repo\ngit push --no-verify"',
+            "eval 'cd repo\ngit push --no-verify'",
+            "git commit -m $'Don\\'t' && git push --no-verify",
+            "bash -c $'git push --no-verify'",
+            "cat <<'EOF' | bash\ngit push --no-verify\nEOF",
+            'echo "git push --no-verify" | sh',
+            "2>/dev/null git push --no-verify",
+            "2> /dev/null git push --no-verify",
+            "find . -maxdepth 0 -exec git push --no-verify ';'",
+            'git commit -m "Title\n--\nbody" --no-verify',
+            "git commit -n -m fix",
+            "git commit -in -m fix file",
+            "git commit -anm fix",
+        )
+
+    def test_a_setting_that_moves_the_git_hooks_is_refused(self):
+        """id: R-127"""
+        self.assert_denied(
+            "git -c CORE.HOOKSPATH=/dev/null push",
+            "git --config-env=core.hooksPath=EMPTY push",
+            "git config core.hooksPath /dev/null",
+            "git config --global core.hooksPath /dev/null && git push",
+            "git config set core.hooksPath /dev/null",
+            "GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath"
+            " GIT_CONFIG_VALUE_0=/dev/null git push",
+            "env GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath git push",
+            "export GIT_CONFIG_KEY_0=core.hooksPath",
+        )
+
+    def test_a_text_that_only_names_the_bypass_passes(self):
+        """id: R-127"""
+        self.assert_allowed(
+            'git commit -m "Refuse git push --no-verify"',
+            "git commit -m 'Say why; git push --no-verify is refused'",
+            "git commit -am --no-verify",
+            "git commit -mn",
+            'git commit -m "Title\n\n-n skips the hooks\n--no-verify\n"',
+            'grep -rn "GIT_CONFIG_KEY_0=core.hooksPath" .',
+            "git config core.hooksPath 2> /dev/null",
+            "echo 'git push --no-verify' | grep push",
+            "git commit -m \"$(cat <<'EOF'\nDon't (ever) write:\n"
+            'git push --no-verify "now"\nEOF\n)"',
+            "cat > note.md <<'EOF'\ngit push --no-verify\nEOF",
+            'grep -rn "git push --no-verify" docs',
+            "grep -rn core.hooksPath docs",
+            "git log --grep=--no-verify",
+            "git push origin topic # not --no-verify",
+            "git config --get core.hooksPath",
+            "git config core.hooksPath",
+            "git config --unset core.hooksPath",
+        )
+
     def test_a_push_and_a_commit_with_the_hooks_pass(self):
         """id: R-127"""
         self.assert_allowed(
