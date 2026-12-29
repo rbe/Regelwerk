@@ -161,6 +161,70 @@ class MergeCheck(unittest.TestCase):
         self.commit({"Makefile": f"{start}  api/\n{include}"})
         self.assert_waits("alters a setting of merge-check")
 
+    def start_from(self, files):
+        """Puts files on the default branch and starts the task again."""
+        self.git("checkout", "-q", "main")
+        for name, text in files.items():
+            self.write(name, text)
+        self.git("add", "--", *files)
+        self.git("commit", "-q", "-m", "start")
+        self.git("checkout", "-q", "-B", "task", "main")
+
+    def test_a_change_of_what_a_gate_checks_waits(self):
+        """id: R-2026-12-28-26e"""
+        names = (
+            "eslint.config.mjs",
+            "ui/.eslintrc.json",
+            ".prettierignore",
+            ".prettierrc.json",
+            "tsconfig.json",
+            ".editorconfig",
+            "ruff.toml",
+            ".coveragerc",
+            "config/checkstyle/checkstyle.xml",
+        )
+        self.start_from({name: "strict\n" for name in names})
+        for name in names:
+            with self.subTest(name=name):
+                self.git("checkout", "-q", "-B", "task", "main")
+                self.commit({name: "weak\n"})
+                self.assert_waits(f"what a gate checks: {name}")
+
+    def test_a_change_of_a_gate_command_waits(self):
+        """id: R-2026-12-28-26e"""
+        include = "include .claude/skills/r-github-pipeline/sdlc.mk\n"
+        self.start_from({"Makefile": f"LINT_CMD = eslint . && \\\n  tsc\n{include}"})
+        for line in (
+            "LINT_CMD = true\n",
+            "LINT_CMD = eslint . && \\\n  true\n",
+            "LINT_CMD = eslint . && \\\n  tsc\nCONTAINER_GATES = test\n",
+            "LINT_CMD = eslint . && \\\n  tsc\noverride TEST_CMD = true\n",
+        ):
+            with self.subTest(line=line):
+                self.git("checkout", "-q", "-B", "task", "main")
+                self.commit({"Makefile": line + include})
+                self.assert_waits("alters the command of a gate")
+
+    def test_a_makefile_change_outside_the_gates_passes(self):
+        """id: R-2026-12-28-26e"""
+        include = "include .claude/skills/r-github-pipeline/sdlc.mk\n"
+        self.start_from({"Makefile": f"LINT_CMD = eslint .\n{include}"})
+        self.commit(
+            {"Makefile": f"LINT_CMD = eslint .\nFORMAT_FIX_CMD = fix\n{include}"}
+        )
+        self.assert_passes()
+
+    def test_a_shorter_list_of_tests_waits_and_a_longer_one_passes(self):
+        """id: R-2026-12-28-26e"""
+        include = "include .claude/skills/r-github-pipeline/sdlc.mk\n"
+        start = "UNIT_TESTS = tests/test_a.py \\\n  tests/test_b.py"
+        self.start_from({"Makefile": f"{start}\n{include}"})
+        self.commit({"Makefile": f"{start} tests/test_c.py\n{include}"})
+        self.assert_passes()
+        self.git("checkout", "-q", "-B", "task", "main")
+        self.commit({"Makefile": f"UNIT_TESTS = tests/test_a.py\n{include}"})
+        self.assert_waits("removes an entry from a list of tests")
+
     def test_a_change_of_the_installed_check_waits(self):
         """id: R-2026-12-28-26e"""
         name = ".claude/skills/r-review/SKILL.md"
