@@ -44,7 +44,7 @@ An arrow goes from a skill to a skill that it needs. A solid arrow means that a 
 5. `r-board-merge` applies the findings of `r-board-merge-report`. `r-system-state-report` runs `make project-gaps`. `r-adoption-report` and `r-token-cost-report` use no other skill.
 6. `sdlc.mk` of `r-github-pipeline` includes `project.mk` of `r-project-setup`. Each Makefile template of a language skill includes `project.mk`. The coverage recipe in the makefile of the language skill, such as `GO_COVERAGE` in `go.mk`, runs a script of `r-project-report`.
 7. `project.mk` includes `report.mk`, `index.mk`, and `merge-report.mk` when their skill is installed. Each of these files includes a makefile of `r-project-setup`.
-8. `r-develop` gives a brief to the agent `r-implementer` or `r-mechanical`. `r-review` gives the diff to `r-reviewer`, a failed build log to `r-log-reader`, and starts the six check agents in parallel. Each check agent loads its check skill.
+8. `r-develop` gives a brief to the agent `r-implementer` or `r-mechanical`. `r-review` gives the diff to `r-reviewer`, a failed build log to `r-log-reader`, and starts the six check agents in parallel when the change is not small. Each check agent loads its check skill.
 
 The diagram is `docs/diagrams/skill-dependencies.svg`. A change that alters what it shows updates it in the same commit.
 
@@ -60,7 +60,7 @@ A product repository keeps three kinds of document beside the code. The roadmap 
 2. Plan. `r-plan` reads the roadmap and the rules and asks you one question at a time. It names the slice: what changes, who owns the state, and which pattern applies. `r-record` starts the history file with the Plan section.
 3. Decide. If the plan makes a choice that must hold later, `r-record` writes it as a rule: a requirement row, a sentence in a fitting ADR, or a new ADR.
 4. Implement. `r-develop` reads the rules, writes the code, and writes the tests. Each test names the rule that it proves in a line `id:`. The history file gets the Develop section.
-5. Review. `r-review` runs the gates and the installed checks and compares the change with the rules. A finding goes to the history file. A defect that stays open becomes a new roadmap row.
+5. Review. `r-review` runs the gates and the installed checks and compares the change with the rules and with the agreed slice. A new reviewer reads the fixes once. A finding goes to the history file. A defect that stays open becomes a new roadmap row.
 6. Close and release. `r-review` runs `make pull-request`, which closes the slice on the branch before it opens the pull request. `make history-close` of `r-record` deletes the history file, the roadmap row, and the proposal. The text of the history file goes into the description of the pull request, and Git keeps all three. `r-release` merges the branch when CI passed and `make merge-check` passes, or when you approve the merge.
 
 The diagram is `docs/diagrams/board-map.svg`. A change that alters what it shows updates it in the same commit.
@@ -295,7 +295,7 @@ dependencies:
 
 A Make-only repository leaves `r-github-pipeline` out.
 
-`apm install` also copies the ten agent files of `.apm/agents/` to `.claude/agents/`, whatever the `skills` list names ([R-108](docs/requirements/collection.md#r-108)). `r-implementer` (Sonnet) does normal work and `r-mechanical` (Haiku) mechanical work, each from a brief. `r-reviewer` (Opus) reviews a diff and changes no file. `r-log-reader` (Haiku) reads a large build file, such as a log in `build/logs/`, and returns only the lines a question needs. Each check skill has a check agent `<name>-check` (Sonnet), such as `r-security-check`. It loads its skill, runs the checks on a diff, and changes no file. `r-review` starts the six check agents in parallel. The four agents were tested with APM 0.39.4 on 20 December 2026. The skills-update pull request commits `.claude/`, so it carries the agents too.
+`apm install` also copies the ten agent files of `.apm/agents/` to `.claude/agents/`, whatever the `skills` list names ([R-108](docs/requirements/collection.md#r-108)). `r-implementer` (Sonnet) does normal work and `r-mechanical` (Haiku) mechanical work, each from a brief. `r-reviewer` (Opus) reviews a diff and changes no file. `r-log-reader` (Haiku) reads a large build file, such as a log in `build/logs/`, and returns only the lines a question needs. Each check skill has a check agent `<name>-check` (Sonnet), such as `r-security-check`. It loads its skill, runs the checks on a diff, and changes no file. `r-review` starts the six check agents in parallel. For a small change it runs the checks itself ([R-2026-12-29-fv2](docs/requirements/review.md#r-2026-12-29-fv2)). The four agents were tested with APM 0.39.4 on 20 December 2026. The skills-update pull request commits `.claude/`, so it carries the agents too.
 
 `apm install` does not write `CLAUDE.md`. `apm compile` for the target `claude` keeps a `CLAUDE.md` that a person wrote and prints a warning. That was tested with APM 0.36.1. `r-project-setup` owns the entry file. APM adds `apm_modules/` to `.gitignore`. It also creates `.apm-local/`, which has its own `.gitignore`.
 

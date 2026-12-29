@@ -32,6 +32,7 @@ Gates:
 - A change is done when `make gates` passed after the last edit. `r-review` runs it once, and the pre-push hook checks its stamp. Report a gate that did not run as not run, and why.
 - A test names the ADR id or the requirement id that it proves in a line `id:`. Stop when a test has no id.
 - Do not weaken a test, skip a test, catch an error silently, or put a secret or personal data in a fixture.
+- Fix a lint finding in the code. Add a comment that turns a finding off only when the code must stay as it is, and name the rule and the reason in that comment.
 - A method does one thing or only composes other methods. Name each unit, function, method, class, and file from the domain.
 
 </general_rules>

@@ -39,6 +39,9 @@ The general rules in `CLAUDE.md` apply.
 <rules>
 - The Develop section does not copy the proposal.
 - A method that first rejects bad input and then does one computation does one thing.
+- The expected value of a test comes from the requirement, not from the output of the code. A copied output also keeps a fault.
+- Before a refactoring, the behaviour that must stay has tests, and they pass. If tests are missing, write them first and run them on the old code.
+- A test that writes, changes, or deletes data uses an instance that the test created, such as a temporary folder or a test database. It never uses the data of a user or of a running system.
 - A regression test fails on the code before the fix. Run it once against the old code to prove this.
 - A test of a product repository proves the facts of that project. It does not test what this skill collection installs or owns.
   That covers `.claude/skills/`, the included makefiles, the parts of `ci.yml` from the template, the targets of `make help`, and `apm.lock.yaml`.
