@@ -10,7 +10,7 @@ PYTHON_IMAGE = docker.io/library/python:3.13
 # No install step. Ruff and editorconfig-checker are container images.
 SETUP_CMD = true
 BUILD_CMD = true
-UNIT_TESTS = skills/r-record/scripts/test_record.py skills/r-project-report/scripts/test_project_report.py skills/r-board-merge-report/scripts/test_board_numbers.py skills/r-project-setup/scripts/test_check_docs.py skills/r-project-setup/scripts/test_render_docs.py tests/test_hooks.py tests/test_gates.py tests/test_run_arguments.py tests/test_artifact_cleanup.py tests/test_skills_bump.py tests/test_skills_update_ci.py tests/test_test_changed.py tests/test_container_targets.py tests/test_tool_image.py tests/test_gradle_reports.py tests/test_host_targets.py tests/test_ci_template.py tests/test_release_tag.py tests/test_release_check.py tests/test_release_notes.py tests/test_release_dispatch.py tests/test_workflow_sync.py tests/test_keyring_token.py tests/test_typecheck.py tests/test_target_logs.py tests/test_pull_request.py tests/test_agents.py tests/test_node_deps.py tests/test_dev_server.py tests/test_merge_check.py tests/test_skipped_tests.py
+UNIT_TESTS = skills/r-record/scripts/test_record.py skills/r-project-report/scripts/test_project_report.py skills/r-board-merge-report/scripts/test_board_numbers.py skills/r-project-setup/scripts/test_check_docs.py skills/r-project-setup/scripts/test_render_docs.py tests/test_hooks.py tests/test_gates.py tests/test_run_arguments.py tests/test_artifact_cleanup.py tests/test_skills_bump.py tests/test_skills_update_ci.py tests/test_test_changed.py tests/test_container_targets.py tests/test_tool_image.py tests/test_gradle_reports.py tests/test_host_targets.py tests/test_ci_template.py tests/test_release_tag.py tests/test_release_check.py tests/test_release_notes.py tests/test_release_dispatch.py tests/test_workflow_sync.py tests/test_keyring_token.py tests/test_typecheck.py tests/test_target_logs.py tests/test_pull_request.py tests/test_agents.py tests/test_node_deps.py tests/test_dev_server.py tests/test_merge_check.py tests/test_skipped_tests.py tests/test_agent_test.py
 TEST_CMD = $(PYTHON) -m unittest $(UNIT_TESTS)
 TEST_CHANGED_CMD = $(PYTHON) skills/r-project-report/scripts/changed_tests.py
 FORMAT_CMD = $(RUFF) format --check
@@ -157,5 +157,34 @@ release-dispatch: ## Start skills-update in each repository of DISPATCH_REPOS wh
 	done; \
 	if [ "$$failed" -gt 0 ]; then printf '%s\n' "release-dispatch: $$failed of $$total dispatches failed for $$tag." >&2; exit 1; fi; \
 	printf '%s\n' "release-dispatch: started skills-update in $$total repositories for $$tag."
+
+# agent-test belongs to this collection only. It gives five tasks to a real
+# agent and checks what the agent leaves behind, such as a commit or a changed
+# file. It uses the skills of the working copy. Each run costs tokens, so it
+# runs only when the owner asks for it, and no gate and no CI job runs it. The
+# container gets the repository read-only and one output folder. The login
+# comes from the environment: CLAUDE_CODE_OAUTH_TOKEN of claude setup-token,
+# or ANTHROPIC_API_KEY. Podman reads the value by its name, so no command line
+# shows it. AGENT_TEST_BUDGET is the limit of one run in USD.
+AGENT_TEST_IMAGE ?= docker.io/library/node:24-bookworm
+AGENT_CLI_VERSION ?= 2.1.358
+AGENT_TEST_MODEL ?= opus
+AGENT_TEST_BUDGET ?= 3
+AGENT_TEST_OUT = build/agent-test
+CASE ?=
+RUNS ?= 1
+
+.PHONY: agent-test
+
+# help-group: Gates
+agent-test: ## Give five tasks to a real agent and check that it follows the skills. Costs tokens. CASE= and RUNS= select
+	@set -eu; \
+	if [ -z "$${CLAUDE_CODE_OAUTH_TOKEN:-}$${ANTHROPIC_API_KEY:-}" ]; then printf '%s\n' "agent-test: set CLAUDE_CODE_OAUTH_TOKEN (from claude setup-token) or ANTHROPIC_API_KEY. Nothing ran." >&2; exit 1; fi; \
+	mkdir -p $(AGENT_TEST_OUT); \
+	podman run --rm --quiet $(PYTHON_USERNS) --user $(PYTHON_UID):$(PYTHON_GID) -e HOME=/tmp/home -e PYTHONDONTWRITEBYTECODE=1 \
+	  -e CLAUDE_CODE_OAUTH_TOKEN -e ANTHROPIC_API_KEY $(PODMAN_NET_ARGS) \
+	  -v "$(CURDIR)":/work:ro,Z -v "$(CURDIR)/$(AGENT_TEST_OUT)":/out:Z -w /work $(AGENT_TEST_IMAGE) \
+	  sh -c 'set -eu; mkdir -p /tmp/home; npm install --silent --no-fund --no-audit --prefix /tmp/cli "@anthropic-ai/claude-code@$(AGENT_CLI_VERSION)"; PATH=/tmp/cli/node_modules/.bin:$$PATH exec python3 tests/agent/run.py "$$@"' agent-test \
+	  --model "$(AGENT_TEST_MODEL)" --budget "$(AGENT_TEST_BUDGET)" --runs "$(RUNS)" --out /out $(if $(CASE),--case "$(CASE)")
 
 .DEFAULT_GOAL := help
