@@ -19,4 +19,8 @@ proposals: []
 
 ## Review
 
-Not invoked yet.
+checks: r-security ran in the independent read. The actions run at the same commits as before, and the change adds no secret, no input, and no listener. The other checks do not apply, because the change has no screen, no API, and no personal data.
+
+An independent agent read the change and compared each commit with its tag. It found two points in `r-component-upgrade`, and both are fixed: the search for a pin left out the workflow files, and the pattern of the tag also matched a later version. A new agent read the fixes once.
+
+regression: none. The same code of each action runs as before, and the two lint comments change no command.
