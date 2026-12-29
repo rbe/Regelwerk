@@ -228,6 +228,79 @@ class HookBypassTest(GuardTest):
         self.assertIn("R-127", reason["permissionDecisionReason"])
 
 
+class DestructiveGitTest(GuardTest):
+    script = "block-destructive-git.sh"
+
+    def test_a_reset_that_deletes_changes_is_refused(self):
+        """id: R-124"""
+        self.assert_denied(
+            "git reset --hard",
+            "git reset -q --hard origin/main",
+            "git reset --har HEAD~1",
+            "git fetch && git -C repo reset --hard FETCH_HEAD",
+            'sh -c "git reset --hard"',
+            "bash -c -x -- 'git reset --hard'",
+            "git submodule foreach git reset --hard",
+            "git submodule --quiet foreach --recursive 'git reset --hard'",
+            "git --attr-source HEAD reset --hard",
+            "flock build/lock git reset --hard",
+        )
+
+    def test_a_clean_that_deletes_files_is_refused(self):
+        """id: R-124"""
+        self.assert_denied(
+            "git clean -f",
+            "git clean -xfd",
+            "git clean -d --force",
+            "git clean -e keep.txt -f",
+            "git -c clean.requireForce=false clean -d",
+        )
+
+    def test_a_forced_push_is_refused(self):
+        """id: R-124"""
+        self.assert_denied(
+            "git push --force",
+            "git push -uf origin topic",
+            "git push origin +topic",
+            "git push --mirror backup",
+            "git push --force-with-lease --force origin topic",
+        )
+
+    def test_a_command_that_keeps_the_work_passes(self):
+        """id: R-124"""
+        self.assert_allowed(
+            "git reset --keep origin/main",
+            "git reset HEAD src/app.py",
+            "git reset --soft HEAD~1",
+            "git clean -n",
+            "git clean -fdn",
+            "git clean -n -e -f",
+            "git submodule foreach git status",
+            "git submodule update --init",
+            "git push origin topic",
+            "git push --follow-tags origin topic",
+            "git push --force-with-lease origin topic",
+            "git push --force --dry-run origin topic",
+            "git push -o +x origin topic",
+            "git fetch --force origin main",
+            "git branch -f topic main",
+        )
+
+    def test_a_text_that_only_names_the_command_passes(self):
+        """id: R-124"""
+        self.assert_allowed(
+            'git commit -m "Refuse git reset --hard"',
+            "grep -rn 'git push --force' docs",
+            "cat > note.md <<'EOF'\ngit clean -f\nEOF",
+        )
+
+    def test_the_refusal_names_a_command_that_keeps_the_work(self):
+        """id: R-124"""
+        result = run_hook(self.script, bash_input("git reset --hard"))
+        answer = json.loads(result.stdout)["hookSpecificOutput"]
+        self.assertIn("git reset --keep", answer["permissionDecisionReason"])
+
+
 class HookInputTest(unittest.TestCase):
     def test_a_hook_input_without_a_command_blocks_with_a_message(self):
         """id: R-124"""
@@ -235,6 +308,7 @@ class HookInputTest(unittest.TestCase):
             "block-bare-git-add.sh",
             "block-python-file-write.sh",
             "block-hook-bypass.sh",
+            "block-destructive-git.sh",
         ):
             with self.subTest(script=script):
                 result = run_hook(script, '{"tool_input": {"cmd": "ls"}}')
@@ -249,7 +323,7 @@ class HookInputTest(unittest.TestCase):
         result = run_hook("block-bare-git-add.sh", hook_input)
         self.assertEqual((result.returncode, result.stdout), (0, ""))
 
-    def test_the_hook_file_runs_the_three_scripts_before_each_bash_command(self):
+    def test_the_hook_file_runs_each_script_before_each_bash_command(self):
         """id: R-124"""
         hooks = json.loads((HOOKS / "r-guards.json").read_text(encoding="utf-8"))
         (group,) = hooks["hooks"]["PreToolUse"]
@@ -259,6 +333,7 @@ class HookInputTest(unittest.TestCase):
             "block-bare-git-add.sh",
             "block-python-file-write.sh",
             "block-hook-bypass.sh",
+            "block-destructive-git.sh",
         ):
             self.assertIn(
                 f'sh "${{CLAUDE_PLUGIN_ROOT}}/hooks/scripts/{script}"', commands
