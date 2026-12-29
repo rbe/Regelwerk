@@ -24,7 +24,7 @@ The general rules in `CLAUDE.md` apply.
 
 <checks>
 1. The screen matches the answers, including the empty state and the error state.
-2. Focus is visible. Text and controls meet contrast level AA of WCAG 2.2. The area of a control that reacts to a pointer is at least 24 by 24 CSS pixels. A smaller one needs free space around it, so that a circle of 24 pixels on its center touches no other control. A link inside a sentence is exempt.
+2. Focus is visible. Text and controls meet contrast level AA of WCAG 2.2. The area of a control that reacts to a pointer is at least 24 by 24 CSS pixels. A smaller one needs an exception of success criterion 2.5.8, such as enough free space around it, or a link inside a sentence. Name the exception.
 3. Each input has a programmatic label.
 4. A validation error is text next to its field, not only a colour.
 5. No state shows by colour alone.

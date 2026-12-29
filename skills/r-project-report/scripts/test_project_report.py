@@ -1784,7 +1784,9 @@ class MakeAndPodmanInterfaceTest(unittest.TestCase):
         for sentence in (
             "- Before you delete code that looks unused, search the whole repository"
             " for its name, also in strings, configuration, and templates.",
-            "ask the owner before you delete it.",
+            "Look for imports and calls whose name the program builds at run time.",
+            "If the code belongs to a published interface, such as a package, a route,"
+            " or a command, ask the owner before you delete it.",
         ):
             self.assertIn(sentence, text)
 
