@@ -5,7 +5,8 @@ An agent reads such a character, and the owner who reviews the change does
 not. So a skill could hold an instruction that no review finds.
 """
 
-import subprocess
+import fnmatch
+import os
 import tempfile
 import unicodedata
 import unittest
@@ -18,8 +19,13 @@ ROOT = Path(__file__).resolve().parents[1]
 HIDDEN_CATEGORIES = {"Cc", "Cf", "Co", "Cn", "Zl", "Zp", "Zs"}
 VISIBLE = {" ", "\n", "\t"}
 # Blank letters and marks. Their category does not say that they are blank.
+# Local files that .gitignore does not name: a cache with its own .gitignore,
+# and a file that macOS writes.
+LOCAL = [".git", ".ruff_cache", ".DS_Store"]
 BLANKS = {0x034F, 0x115F, 0x1160, 0x17B4, 0x17B5, 0x2800, 0x3164, 0xFFA0}
+BLANKS |= {0x1D159, 0x13441, 0x13442, 0x16FE4}
 VARIATION_SELECTORS = {*range(0xFE00, 0xFE10), *range(0xE0100, 0xE01F0)}
+VARIATION_SELECTORS |= {0x180B, 0x180C, 0x180D, 0x180F}
 
 
 def is_hidden(character):
@@ -30,14 +36,43 @@ def is_hidden(character):
     return unicodedata.category(character) in HIDDEN_CATEGORIES
 
 
+def named(character):
+    """The code point and the name, so that an author finds the character."""
+    name = unicodedata.name(character, "no name")
+    return f"U+{ord(character):04X} {name}"
+
+
+def names(root):
+    """The files of a folder, without what .gitignore leaves out.
+
+    Git does not list them, because a test container does not hold the Git
+    folder of a worktree.
+    """
+    lines = (root / ".gitignore").read_text(encoding="utf-8").splitlines()
+    ignored = LOCAL + [line.strip("/") for line in lines if line[:1] not in "#"]
+
+    def kept(name):
+        return not any(fnmatch.fnmatch(name, pattern) for pattern in ignored)
+
+    for folder, folders, files in os.walk(root):
+        folders[:] = [name for name in folders if kept(name)]
+        for name in filter(kept, files):
+            yield (Path(folder) / name).relative_to(root).as_posix()
+
+
 def findings(path, name):
-    """A line for each hidden character of a file: name, line, and code point."""
+    """A line for each hidden character of a file name and of the file."""
+    in_name = [f"{name!a}: {named(c)} in the name" for c in name if is_hidden(c)]
+    return in_name + findings_in_text(path, name)
+
+
+def findings_in_text(path, name):
     try:
         text = path.read_bytes().decode("utf-8")
     except UnicodeDecodeError:
         return [f"{name}: not UTF-8, so nobody can check it"]
     return [
-        f"{name}:{number}: U+{ord(character):04X}"
+        f"{name}:{number}: {named(character)}"
         for number, line in enumerate(text.split("\n"), start=1)
         for character in line
         if is_hidden(character)
@@ -53,16 +88,10 @@ class HiddenCharacters(unittest.TestCase):
 
     def test_no_file_of_the_collection_holds_a_hidden_character(self):
         """id: R-2026-12-29-jex"""
-        listed = subprocess.run(
-            ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
-            cwd=ROOT,
-            capture_output=True,
-            text=True,
-            check=True,
-        ).stdout
-        names = [name for name in listed.split("\0") if (ROOT / name).is_file()]
-        self.assertIn("skills/r-plan/SKILL.md", names)
-        found = [line for name in names for line in findings(ROOT / name, name)]
+        listed = list(names(ROOT))
+        for name in ("skills/r-plan/SKILL.md", ".github/workflows/ci.yml", "Makefile"):
+            self.assertIn(name, listed)
+        found = [line for name in listed for line in findings(ROOT / name, name)]
         self.assertEqual(found, [], "\n" + "\n".join(found))
 
     def test_each_kind_of_hidden_character_is_found_with_its_line(self):
@@ -72,6 +101,7 @@ class HiddenCharacters(unittest.TestCase):
             "text direction": 0x202E,
             "tag letter": 0xE0041,
             "variation selector": 0xFE0F,
+            "Mongolian variation selector": 0x180B,
             "blank letter": 0x3164,
             "private use": 0xE000,
             "no-break space": 0xA0,
@@ -82,9 +112,19 @@ class HiddenCharacters(unittest.TestCase):
         for kind, point in kinds.items():
             with self.subTest(kind):
                 content = f"# Title\nText{chr(point)} more\n".encode()
-                self.assertEqual(
-                    self.findings_of(content), [f"SKILL.md:2: U+{point:04X}"]
-                )
+                (found,) = self.findings_of(content)
+                self.assertTrue(found.startswith(f"SKILL.md:2: U+{point:04X} "), found)
+
+    def test_a_hidden_character_in_a_file_name_is_found(self):
+        """id: R-2026-12-29-jex"""
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / ".gitignore").write_text("build/\n", encoding="utf-8")
+            (root / "build").mkdir()
+            (root / "build" / "log").write_text("\u200b", encoding="utf-8")
+            (root / "a\u200b.md").write_text("Text\n", encoding="utf-8")
+            found = [x for name in names(root) for x in findings(root / name, name)]
+        self.assertEqual(found, ["'a\\u200b.md': U+200B ZERO WIDTH SPACE in the name"])
 
     def test_visible_text_passes(self):
         """id: R-2026-12-29-jex"""
