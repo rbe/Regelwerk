@@ -62,5 +62,5 @@ suites=$(new_suites) || true
     found(count + 0)
   }
   # Gradle did not run this test task again, so its skipped tests are missing.
-  /^> Task .*:([A-Za-z]*T|t)est (UP-TO-DATE|FROM-CACHE)$/ { partial = "at least " }
+  /^> Task .*:([A-Za-z]*T|t)ests? (UP-TO-DATE|FROM-CACHE)$/ { seen = 1; partial = "at least " }
   END { print seen ? partial (skipped + tap) : "unknown" }'

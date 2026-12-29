@@ -107,9 +107,13 @@ class SkippedTestsTest(unittest.TestCase):
         self.suite("server/build/test-results/test", 2, written_at=2000)
         log = "> Task :server:compileTestJava UP-TO-DATE\n> Task :server:test\n"
         self.assertEqual(self.count(log), "2")
-        for task in (":office:test UP-TO-DATE", ":office:containerTest FROM-CACHE"):
+        for task in (":office:test UP-TO-DATE", ":office:containerTests FROM-CACHE"):
             with self.subTest(task):
                 self.assertEqual(self.count(f"{log}> Task {task}\n"), "at least 2")
+
+    def test_a_gradle_run_that_was_all_up_to_date_is_at_least_zero(self):
+        """id: R-2026-12-29-9d8"""
+        self.assertEqual(self.count("> Task :test UP-TO-DATE\n"), "at least 0")
 
     def make(self, target, ci=False, exit_code=0):
         """Runs a target of a project whose tests skip one test."""
@@ -144,7 +148,8 @@ class SkippedTestsTest(unittest.TestCase):
         """id: R-2026-12-29-9d8"""
         result = self.make("integration", exit_code=1)
         self.assertRegex(
-            result.stderr, r"integration: failed with exit \d+ .* Skipped tests: 1\. Log"
+            result.stderr,
+            r"integration: failed with exit \d+ .* Skipped tests: 1\. Log",
         )
 
     def test_a_failed_search_for_gradle_results_keeps_the_count_of_the_log(self):
@@ -152,7 +157,9 @@ class SkippedTestsTest(unittest.TestCase):
         tools = self.root / "bin"
         tools.mkdir()
         find = tools / "find"
-        find.write_text("#!/bin/sh\necho 'find: denied' >&2\nexit 1\n", encoding="utf-8")
+        find.write_text(
+            "#!/bin/sh\necho 'find: denied' >&2\nexit 1\n", encoding="utf-8"
+        )
         find.chmod(0o755)
         path = f"{tools}{os.pathsep}{os.environ['PATH']}"
         with mock.patch.dict(os.environ, PATH=path):
