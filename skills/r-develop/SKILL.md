@@ -12,7 +12,7 @@ The general rules in `CLAUDE.md` apply.
 <steps>
 1. Read the history file of the task.
    If there is none, create the branch of the slice with `git checkout -b <slug>` and ask `r-record` for a history file. A fix after the owner's test stays on the branch of its pull request.
-   The Plan section is then one sentence that says why `r-plan` was not invoked.
+   The Plan section then says why `r-plan` was not invoked, and it names the scope: the request of the owner, or the defect row.
    If the slice starts from a proposal, the Plan section cites the proposal id.
 2. Read `docs/skill-index.toon`. Invoke each row whose `stages` names `r-develop` and whose `files` or `names` match the files in hand.
    Stop when a file set has no matching row.

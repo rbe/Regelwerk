@@ -35,7 +35,7 @@ The general rules in `CLAUDE.md` apply.
 7. If the Makefile is missing, or if the slice adds or overrides a target, invoke `r-project-setup`.
 8. If the slice needs a language and no `language` row of `docs/skill-index.toon` matches the files, stop. The index lists only installed skills.
 9. If the owner chooses to implement now: create the branch of the slice with `git checkout -b <slug>` and ask `r-record` for a history file.
-   Ask `r-record` to write the Plan section: the sentence of the slice with its out-of-scope line, the questions and answers, the boundary and the pattern, the lines of step 2, and each ADR id.
+   Ask `r-record` to write the Plan section. It starts with the sentence of the slice and its out-of-scope line, which `r-review` reads as the scope. It also holds the questions and answers, the boundary and the pattern, the lines of step 2, and each ADR id.
    Each answer that a test must prove becomes a requirement row, or an ADR as step 6 says. `r-develop` names those ids in the tests.
    Develop and Review read `Not invoked yet.`
 10. If the owner chooses to implement later: ask `r-record` for a proposal id and write `docs/proposals/<id>.md`. Ask `r-record` for the roadmap row that names the proposal. Create no history file.
@@ -45,6 +45,6 @@ The general rules in `CLAUDE.md` apply.
 - Ask the owner one question at a time. Ask only what the code and the board do not answer.
 - Do not ask a question that an accepted ADR, a requirement row in force, or an open proposal already answers.
 - If the code or the board answers a question of step 2, write that answer in the line of that row.
-- The code says what the system does, not what the owner wants. If no ADR and no requirement row states a business rule, ask the owner for it. Do not derive it from the code.
+- The code says what the system does, not what the owner wants. If the board does not state a business rule, ask the owner for it. Do not derive it from the code.
 - The roadmap row holds the kind, the title, and the proposal link. The questions and answers stay in the Plan section.
 </rules>
