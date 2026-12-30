@@ -29,7 +29,8 @@ source_path='\.(py|[cm]?[jt]sx?|java|groovy|go|sh|bash)$'
 test_path='(^|/)(tests?|__tests__)/|(^|/)test_[^/]*\.py$|_test\.(go|py)$|\.(test|spec)\.[cm]?[jt]sx?$|\.bats$|(Tests?|Spec)\.(java|groovy)$'
 test_start='^[[:space:]]*((async )?def test|func Test|@Test([^A-Za-z]|$)|@ParameterizedTest|(it|test)(\.each.*)?\(|@test |def ")'
 test_skip='@(unittest\.)?skip|skipTest\(|SkipTest|pytest\.skip\(|mark\.(skip|xfail)|@(Disabled|Ignore)|(^|[^A-Za-z])assume(True|False|That|NoException)|(^|[^A-Za-z.])t\.([Ss]kip|todo)|(^|[^A-Za-z.])(it|test|describe|suite)\.(skip|todo|only)|(^|[^A-Za-z])x(it|describe)\(|(^|[^A-Za-z])(skip|todo|only): *[^f[:space:]]|^[[:space:]]*skip([[:space:]]|$)'
-plan_line='^[-+]([-*] )?[Pp]lan: *'
+# A line of the Review section, as "- plan: proven: ...", in any list form.
+plan_line='^[[:space:]]*([-*+]|[0-9]+[.)])?[[:space:]]*[*_]*[Pp]lan[*_]*:'
 waits=0
 
 git_plain() {
@@ -193,18 +194,30 @@ check_tests() {
   fi
 }
 
-# Reads the last text of each history file: the lines that the close removed,
-# and the lines of a file that is still open. An older text does not count,
+# Prints the newest history text of the branch: each file that is still open,
+# or else the files that the last close deleted. An older text does not count,
 # because a point that was missing first can be built later.
+last_history() {
+  open=$(git_plain diff --no-renames --diff-filter=AM --name-only "$base" HEAD -- docs/history/)
+  if [ -n "$open" ]; then
+    printf '%s\n' "$open" | while IFS= read -r file; do git show "HEAD:$file"; done
+    return 0
+  fi
+  close=$(git log -1 --no-renames --diff-filter=D --format=%H "$base..HEAD" -- docs/history/)
+  if [ -n "$close" ]; then
+    closed=$(git show --no-renames --diff-filter=D --format= "$close" -- docs/history/)
+    printf '%s\n' "$closed" | sed -n -e '/^--- /d' -e 's/^-//p'
+  fi
+}
+
 check_plan() {
-  closed=$(git log -p --no-renames --diff-filter=D --format= "$base..HEAD" -- docs/history/)
-  open=$(git diff --no-renames "$base" HEAD -- docs/history/)
-  points=$(printf '%s\n' "$closed" "$open" | only "$plan_line")
+  text=$(last_history)
+  points=$(printf '%s\n' "$text" | awk '/^## /{ keep = /^## Review/ } keep' | only "$plan_line")
   if [ -z "$points" ]; then
     wait_for_owner "the Review section has no line 'plan:'."
     return 0
   fi
-  unproven=$(printf '%s\n' "$points" | without "${plan_line}proven: ." | sed 's/^[-+]//' | one_line)
+  unproven=$(printf '%s\n' "$points" | without "${plan_line}[*_[:space:]]*proven[*_]*: *." | one_line)
   if [ -n "$unproven" ]; then
     wait_for_owner "a point of the plan is not proven: $unproven"
   fi

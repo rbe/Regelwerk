@@ -374,27 +374,51 @@ class MergeCheck(unittest.TestCase):
             "- plan: not proven: the export has a footer, no test runs it.",
             "plan: the export has a footer.",
             "* Plan: partly proven: the export has a footer.",
+            "  - plan: missing: the export has a footer.",
+            "- **plan:** missing: the export has a footer.",
+            "1. plan: missing: the export has a footer.",
         ):
             with self.subTest(line=line):
                 self.git("checkout", "-q", "-B", "task", "main")
                 self.commit(review=f"{REVIEW}\n\n{line}")
                 self.assert_waits(f"a point of the plan is not proven: {line}")
 
-    def test_only_the_last_text_of_the_review_counts(self):
-        """id: R-2026-12-30-3td"""
-        history = "docs/history/H-2026-12-28-task.md"
-        self.write(
-            history, f"## Review\n\n- plan: missing: a header.\n\n{REGRESSION}\n"
-        )
+    def close_first_task(self, line, name="H-2026-12-27-first"):
+        """An earlier history file of the branch, closed with this line."""
+        history = f"docs/history/{name}.md"
+        self.write(history, f"## Review\n\n{line}\n\n{REGRESSION}\n")
         self.git("add", "--", history)
         self.git("commit", "-q", "-m", "first review")
-        self.commit()
+        self.git("rm", "-q", "--", history)
+        self.git("commit", "-q", "-m", "first close")
+
+    def test_a_later_history_file_replaces_the_missing_point_of_an_earlier_one(self):
+        """id: R-2026-12-30-3td"""
+        for name in ("H-2026-12-27-first", "H-2026-12-28-task"):
+            with self.subTest(name=name):
+                self.git("checkout", "-q", "-B", "task", "main")
+                self.close_first_task("- plan: missing: a header.", name)
+                self.commit()
+                self.assert_passes()
+
+    def test_a_proven_point_of_an_earlier_history_file_does_not_count(self):
+        """id: R-2026-12-30-3td"""
+        self.close_first_task(PROVEN)
+        self.commit(review=REGRESSION)
+        self.assert_waits("no line 'plan:'")
+
+    def test_a_line_outside_the_review_section_does_not_count(self):
+        """id: R-2026-12-30-3td"""
+        self.commit(review=f"{REVIEW}\n\n## Notes\n\nPlan: the export has a header.")
         self.assert_passes()
 
-    def test_an_open_history_file_counts_too(self):
+    def test_an_open_history_file_counts(self):
         """id: R-2026-12-30-3td"""
         self.commit()
-        self.write("docs/history/H-2026-12-29-next.md", "- plan: missing: a footer.\n")
+        self.write(
+            "docs/history/H-2026-12-29-next.md",
+            "## Review\n\n- plan: missing: a footer.\n",
+        )
         self.git("add", "--", "docs/history")
         self.git("commit", "-q", "-m", "next task")
         self.assert_waits(

@@ -27,7 +27,7 @@ Out of scope: a release, and the five ideas that the report puts off.
 `make merge-check` reads the lines `plan:` of the Review section, and its tests cover a missing line, a point without proof, and a corrected text. The other five ideas are rules in the skills and in the agent `r-reviewer`. The tests check that the rules stand in the text. They do not show that an agent follows them. The tests of `r-python` and the script of `r-shell` keep their language rules.
 
 - Decided: a history file without a line `plan:` waits for the owner, because a forgotten line would hide a missing part. If wrong: a finished pull request waits without need.
-- Decided: only the last text of a history file counts, because a missing point can be built later on the same branch. If wrong: a deleted line hides a gap.
+- Decided: only the newest history file of a branch counts, because a missing point can be built later on the same branch. If wrong: a line that the agent does not repeat hides a gap.
 - Decided: `make merge-check` does not ask for a line `Decided:`, because `r-reviewer` reports a choice that no line names. If wrong: a forgotten line reaches the pull request unseen.
 - Decided: the agent answers an edge case itself when only one answer makes sense, because more questions cost the owner time. If wrong: the answer stands in the pull request as a line `Decided:`.
 - Decided: a fault that does not appear gets no fix, because nobody can prove such a fix. If wrong: a rare fault waits for the answer of the owner.

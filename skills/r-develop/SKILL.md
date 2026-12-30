@@ -20,7 +20,7 @@ The general rules in `CLAUDE.md` apply.
 3. Read `docs/adr/index.toon`. Open each ADR whose status is `Accepted` and whose `skills` names a skill that this slice uses.
    Stop when the change would break one of them.
 4. If the files in hand have two languages, split them into two disjoint file sets. Finish one set before you edit the other.
-5. If the change fixes a fault, first do the steps of the mode `fault` below.
+5. If the change fixes a fault, first do the mode `fault` below.
    Write the change, and write a unit test for each behaviour change.
    Give a part of normal work to the agent `r-implementer`, and a part of mechanical work to `r-mechanical`. Each brief names the goal, the files the agent owns, and the check that accepts the work. Run that check yourself before you accept the part.
    Stop when one target runs both unit tests and integration tests.
@@ -42,14 +42,14 @@ The general rules in `CLAUDE.md` apply.
 1. Make the fault appear on the code as it is. If it appears only elsewhere, such as in CI, the log from there is the evidence.
    If it does not appear, change nothing. Tell the owner what you ran and what came back, and stop.
 2. Find the cause. Test one assumption at a time, with the check that would disprove it. Remove what you added for the search.
-3. Fix the cause, not the place where the fault shows. Go on with step 5 above.
-4. If a fix does not remove the fault, take it back and write it as `Failed:`. Count the fixes of each agent too.
-   After three failed fixes, stop and go to `r-plan` with them, because the design can be the cause.
+3. If the defect reached the owner or the default branch, do what `references/defect-report.md` of `r-record` says about the missed check.
 </steps>
 </mode>
 
 <rules>
-- If the plan does not answer a choice, and the choice is expensive to reverse, name the options, recommend one, and wait for the owner. Otherwise decide, and write the line `Decided:` of `r-record`.
+- Fix the cause of a fault, not the place where it shows. If a fix does not remove the fault, take it back and write it as `Failed:`.
+  After three failed fixes, stop and go to `r-plan` with them, because the design can be the cause. Count the fixes of all agents together.
+- A choice that the plan does not answer follows step 5 of `r-plan`. The line `Decided:` follows `references/history.md` of `r-record`.
 - The Develop section does not copy the proposal.
 - A method that first rejects bad input and then does one computation does one thing.
 - The expected value of a test comes from the requirement, not from the output of the code. A copied output also keeps a fault.

@@ -7,7 +7,7 @@ Every history file has these 3 headings.
 | Section | When the stage ran | When it did not |
 | --- | --- | --- |
 | Plan | The sentence of the slice with its out-of-scope line, and the questions and answers. `r-plan` writes it when it creates the file | Why `r-plan` did not run, and the scope: the request of the owner, or the defect row. |
-| Develop | What changed, which language skill was used, and the lines `Decided:` | `Not invoked yet.` while the task is open. When the task closes or waits, one sentence |
+| Develop | What changed, which language skill was used, the lines `Decided:`, and the line `Missed check:` of a defect report | `Not invoked yet.` while the task is open. When the task closes or waits, one sentence |
 | Review | Gates, subskill checks, findings, what was left alone, one line `plan:` for each point of the plan, and one line `regression:` as `r-review` says | The same pattern as Develop. |
 
 ## Rules

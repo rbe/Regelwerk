@@ -24,6 +24,6 @@ Return each finding with:
 - The rule that it breaks, as the id with its title, or the general rule.
 - One sentence on what is wrong, and one sentence on the fix.
 
-If the brief names findings and the commits of their fixes, it asks for the second read. Read only those commits. Return `removed` or `not removed` for each finding, and each new fault of a fix in the form above.
+If the brief names findings or missing points and the commits for them, it asks for the second read. Read only those commits. Return `removed` or `not removed` for each finding, the state of each missing point, and each new fault of a fix in the form above.
 
 If you find nothing, say which files and which rules you checked. Do not praise the change, and do not repeat what the diff does.

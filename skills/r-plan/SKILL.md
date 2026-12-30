@@ -19,7 +19,7 @@ The general rules in `CLAUDE.md` apply.
    Write the line with the answers, as `security: no listener, no secret.`
 3. Ask the owner until the slice is one sentence with an out-of-scope line.
    Architectural patterns are part of these questions.
-   Before the slice closes, ask what the result looks like: the output or the interface, the empty case, and the error case. `r-develop` cannot ask the owner later.
+   Before the slice closes, ask what the result looks like: the output or the interface, the empty case, and the error case. A question to the owner in `r-develop` stops the work.
    Then go through the edge cases, and leave out each one that the slice cannot meet:
    - Values: a value at a limit, two equal values, the order, and rounding.
    - Actions: the same action twice, a stop in the middle, and two actions at the same time.

@@ -755,6 +755,8 @@ class ReviewRulesTest(unittest.TestCase):
             1,
         ):
             self.assertIn(f"\n{number}. {part}", form)
+        self.assertIn("The fix adds the missed check", form)
+        self.assertIn("says about the missed check", self.skill("r-develop"))
         self.assertIn("references/defect-report.md", self.skill("r-record"))
         review = self.skill("r-review")
         self.assertIn("the defect report form of `r-record`", review)
@@ -789,7 +791,7 @@ class ReviewRulesTest(unittest.TestCase):
     def test_a_fix_starts_with_the_cause(self):
         """id: R-2026-12-30-cfq"""
         develop = self.skill("r-develop")
-        self.assertIn("first do the steps of the mode `fault`", develop)
+        self.assertIn("first do the mode `fault`", develop)
         for step in (
             "Make the fault appear on the code as it is.",
             "If it does not appear, change nothing.",
@@ -806,7 +808,7 @@ class ReviewRulesTest(unittest.TestCase):
         self.assertIn(
             "`- Decided: <choice>, because <reason>. If wrong: <harm>.`", history
         )
-        self.assertIn("write the line `Decided:`", self.skill("r-develop"))
+        self.assertIn("The line `Decided:` follows", self.skill("r-develop"))
         self.assertIn("nor a line `Decided:` names, is a finding", self.reviewer())
 
     def reviewer(self):
