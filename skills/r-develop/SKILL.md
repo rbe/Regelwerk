@@ -42,14 +42,14 @@ The general rules in `CLAUDE.md` apply.
 1. Make the fault appear on the code as it is. If it appears only elsewhere, such as in CI, the log from there is the evidence.
    If it does not appear, change nothing. Tell the owner what you ran and what came back, and stop.
 2. Find the cause. Test one assumption at a time, with the check that would disprove it. Remove what you added for the search.
-3. If the defect reached the owner or the default branch, do what `references/defect-report.md` of `r-record` says about the missed check.
+3. If the defect reached the owner or the default branch, do what the defect report form of `r-record` says about the missed check.
 </steps>
 </mode>
 
 <rules>
 - Fix the cause of a fault, not the place where it shows. If a fix does not remove the fault, take it back and write it as `Failed:`.
   After three failed fixes, stop and go to `r-plan` with them, because the design can be the cause. Count the fixes of all agents together.
-- A choice that the plan does not answer follows step 5 of `r-plan`. The line `Decided:` follows `references/history.md` of `r-record`.
+- A choice that the plan does not answer follows step 5 of `r-plan`. The line `Decided:` follows the history file rules of `r-record`.
 - The Develop section does not copy the proposal.
 - A method that first rejects bad input and then does one computation does one thing.
 - The expected value of a test comes from the requirement, not from the output of the code. A copied output also keeps a fault.

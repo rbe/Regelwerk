@@ -377,6 +377,9 @@ class MergeCheck(unittest.TestCase):
             "  - plan: missing: the export has a footer.",
             "- **plan:** missing: the export has a footer.",
             "1. plan: missing: the export has a footer.",
+            "- `plan: missing: the export has a footer.`",
+            "- [ ] plan: missing: the export has a footer.",
+            "- plan: **proven:**",
         ):
             with self.subTest(line=line):
                 self.git("checkout", "-q", "-B", "task", "main")
@@ -406,6 +409,25 @@ class MergeCheck(unittest.TestCase):
         self.close_first_task(PROVEN)
         self.commit(review=REGRESSION)
         self.assert_waits("no line 'plan:'")
+
+    def test_a_history_file_of_another_task_does_not_count(self):
+        """id: R-2026-12-30-3td"""
+        old = "docs/history/H-2026-01-01-old.md"
+        self.git("checkout", "-q", "main")
+        self.write(old, f"## Review\n\n{PROVEN}\n")
+        self.git("add", "--", old)
+        self.git("commit", "-q", "-m", "old")
+        for delete in (False, True):
+            with self.subTest(delete=delete):
+                self.git("checkout", "-q", "-B", "task", "main")
+                self.commit(review=f"{REGRESSION}\n\n- plan: missing: a footer.")
+                if delete:
+                    self.git("rm", "-q", "--", old)
+                else:
+                    self.write(old, f"## Review\n\n{PROVEN} Edited.\n")
+                    self.git("add", "--", old)
+                self.git("commit", "-q", "-m", "clean up")
+                self.assert_waits("a point of the plan is not proven")
 
     def test_a_line_outside_the_review_section_does_not_count(self):
         """id: R-2026-12-30-3td"""
