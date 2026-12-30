@@ -20,6 +20,11 @@ The general rules in `CLAUDE.md` apply.
 3. Ask the owner until the slice is one sentence with an out-of-scope line.
    Architectural patterns are part of these questions.
    Before the slice closes, ask what the result looks like: the output or the interface, the empty case, and the error case. `r-develop` cannot ask the owner later.
+   Then go through the edge cases, and leave out each one that the slice cannot meet:
+   - Values: a value at a limit, two equal values, the order, and rounding.
+   - Actions: the same action twice, a stop in the middle, and two actions at the same time.
+
+   If the code and the board do not answer a case, ask the owner and recommend an answer. The agent does not ask when only one answer makes sense. That answer is a decision without the owner, as `r-record` says.
    Ask `r-record` for a roadmap row for each question that the owner has not answered.
    If a proposal has no answers, do steps 2 to 4 for it in full now. The proposal keeps its text.
 4. Name the boundary and the pattern for this slice in one sentence: who owns state, and what may call what.

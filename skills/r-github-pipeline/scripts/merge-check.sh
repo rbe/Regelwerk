@@ -29,6 +29,7 @@ source_path='\.(py|[cm]?[jt]sx?|java|groovy|go|sh|bash)$'
 test_path='(^|/)(tests?|__tests__)/|(^|/)test_[^/]*\.py$|_test\.(go|py)$|\.(test|spec)\.[cm]?[jt]sx?$|\.bats$|(Tests?|Spec)\.(java|groovy)$'
 test_start='^[[:space:]]*((async )?def test|func Test|@Test([^A-Za-z]|$)|@ParameterizedTest|(it|test)(\.each.*)?\(|@test |def ")'
 test_skip='@(unittest\.)?skip|skipTest\(|SkipTest|pytest\.skip\(|mark\.(skip|xfail)|@(Disabled|Ignore)|(^|[^A-Za-z])assume(True|False|That|NoException)|(^|[^A-Za-z.])t\.([Ss]kip|todo)|(^|[^A-Za-z.])(it|test|describe|suite)\.(skip|todo|only)|(^|[^A-Za-z])x(it|describe)\(|(^|[^A-Za-z])(skip|todo|only): *[^f[:space:]]|^[[:space:]]*skip([[:space:]]|$)'
+plan_line='^[-+]([-*] )?[Pp]lan: *'
 waits=0
 
 git_plain() {
@@ -192,6 +193,23 @@ check_tests() {
   fi
 }
 
+# Reads the last text of each history file: the lines that the close removed,
+# and the lines of a file that is still open. An older text does not count,
+# because a point that was missing first can be built later.
+check_plan() {
+  closed=$(git log -p --no-renames --diff-filter=D --format= "$base..HEAD" -- docs/history/)
+  open=$(git diff --no-renames "$base" HEAD -- docs/history/)
+  points=$(printf '%s\n' "$closed" "$open" | only "$plan_line")
+  if [ -z "$points" ]; then
+    wait_for_owner "the Review section has no line 'plan:'."
+    return 0
+  fi
+  unproven=$(printf '%s\n' "$points" | without "${plan_line}proven: ." | sed 's/^[-+]//' | one_line)
+  if [ -n "$unproven" ]; then
+    wait_for_owner "a point of the plan is not proven: $unproven"
+  fi
+}
+
 # The history file is deleted when the task closes, so the check reads its
 # text from the commits of the branch.
 check_review() {
@@ -200,6 +218,7 @@ check_review() {
   if [ -z "$regression" ]; then
     wait_for_owner "the Review section has no line 'regression:'."
   fi
+  check_plan
   defects=$(git diff --no-renames --diff-filter=A --unified=0 "$base" HEAD -- docs/roadmap/)
   defects=$(printf '%s\n' "$defects" | only '^\+kind: *defect')
   # Without docs/adr/, a planned requirement row replaces a roadmap row.
