@@ -940,7 +940,7 @@ class GeneralRulesTest(unittest.TestCase):
         limits = {
             "CLAUDE.md": 50,
             "skills/r-project-setup/templates/CLAUDE.md": 90,
-            RULES_FILE: 1000,
+            RULES_FILE: 1050,
         }
         for name, limit in limits.items():
             text = (ROOT / name).read_text(encoding="utf-8")

@@ -28,9 +28,14 @@ test_lists='^[[:space:]]*((override|export)[[:space:]]+)?[A-Z0-9_]+_TESTS[[:spac
 source_path='\.(py|[cm]?[jt]sx?|java|groovy|go|sh|bash)$'
 test_path='(^|/)(tests?|__tests__)/|(^|/)test_[^/]*\.py$|_test\.(go|py)$|\.(test|spec)\.[cm]?[jt]sx?$|\.bats$|(Tests?|Spec)\.(java|groovy)$'
 test_start='^[[:space:]]*((async )?def test|func Test|@Test([^A-Za-z]|$)|@ParameterizedTest|(it|test)(\.each.*)?\(|@test |def ")'
-test_skip='@(unittest\.)?skip|skipTest\(|SkipTest|pytest\.skip\(|mark\.(skip|xfail)|@(Disabled|Ignore)|(^|[^A-Za-z])assume(True|False|That|NoException)|(^|[^A-Za-z.])t\.([Ss]kip|todo)|(^|[^A-Za-z.])(it|test|describe|suite)\.(skip|todo|only)|(^|[^A-Za-z])x(it|describe)\(|(^|[^A-Za-z])(skip|todo|only): *[^f[:space:]]|^[[:space:]]*skip([[:space:]]|$)'
-# A line of the Review section, as "- plan: proven: ...", in any list form.
-plan_line='^[[:space:]]*([-*+]|[0-9]+[.)])?[[:space:]]*([[][ xX][]][[:space:]]*)?[*_`]*[Pp]lan[*_]*:'
+test_skip='@(unittest\.)?skip|skipTest\(|SkipTest|pytest\.skip\(|mark\.(skip|xfail)|@(Disabled|Ignore)|(^|[^A-Za-z])assume(True|False|That|NoException)|(^|[^A-Za-z.])t\.([Ss]kip|todo)|(^|[^A-Za-z.])(it|test|describe|suite)\.(skip|todo|only)|(^|[^A-Za-z])x(it|describe)\(|(^|[{,])[[:space:]]*(skip|todo|only): *[^f,;[:space:]]|^[[:space:]]*skip([[:space:]]|$)'
+# The version line of an OpenAPI file, in JSON and in YAML.
+version_line='^[[:space:]]*("version": *"[0-9][^"]*",?|version: *["'\'']?[0-9][0-9A-Za-z.+-]*["'\'']?)[[:space:]]*$'
+# The start of a line of the Review section, in any list form.
+list_start='^[[:space:]]*([-*+]|[0-9]+[.)])?[[:space:]]*([[][ xX][]][[:space:]]*)?[*_`]*'
+# As "- plan: proven: ..." and "- regression: ...".
+plan_line="${list_start}[Pp]lan[*_]*:"
+regression_line="${list_start}[Rr]egression[*_\`]*:[*_\`[:space:]]*[^*_\`[:space:]]"
 # The limits of the mode size of r-plan. A unit test compares them.
 small_files=3
 small_lines=50
@@ -74,10 +79,34 @@ check_gates() {
   fi
 }
 
+# Says whether the change of an OpenAPI file only replaces its version. A
+# project raises that number with each release, and the API stays the same.
+only_new_version() {
+  case "$1" in
+    .github/*) return 1 ;;
+    *openapi*.json | *openapi*.yaml | *openapi*.yml) ;;
+    *) return 1 ;;
+  esac
+  lines=$(git_plain diff --no-renames --unified=0 "$base" HEAD -- ":(literal)$1" | awk '/^@@ / { body = 1; next } body && /^[-+]/')
+  for sign in - +; do
+    side=$(printf '%s\n' "$lines" | grep "^[$sign]" | cut -c 2-)
+    if [ "$(printf '%s\n' "$side" | grep -c '')" -ne 1 ]; then return 1; fi
+    if ! printf '%s\n' "$side" | grep -qE "$version_line"; then return 1; fi
+  done
+}
+
+# Keeps the file names of stdin whose change is more than a new version.
+without_new_versions() {
+  while IFS= read -r file; do
+    if [ -n "$file" ] && ! only_new_version "$file"; then printf '%s\n' "$file"; fi
+  done
+}
+
 check_files() {
   # SC2086: the variable is a list of paths, so the shell must split it.
   # shellcheck disable=SC2086
   held=$(git_plain diff --no-renames --name-only "$base" HEAD -- $always_held $MERGE_HOLD_FILES)
+  held=$(printf '%s\n' "$held" | without_new_versions)
   if [ -n "$held" ]; then
     held=$(printf '%s\n' "$held" | one_line)
     wait_for_owner "the change touches files that wait: $held"
@@ -306,17 +335,31 @@ check_plan() {
   fi
   unproven=$(printf '%s\n' "$points" | without "${plan_line}[*_[:space:]]*proven[*_]*:[*_[:space:]]*[^*_[:space:]]" | one_line)
   if [ -n "$unproven" ]; then
-    wait_for_owner "a point of the plan is not proven: $unproven"
+    wait_for_owner "a point of the plan is not proven: $unproven (a proven point has the form '- plan: proven: <point>, <evidence>.')"
   fi
+}
+
+# Prints each new roadmap row of the kind defect that is not low. Only its
+# frontmatter counts.
+open_defects() {
+  rows=$(git_plain diff --no-renames --diff-filter=A --unified=0 "$base" HEAD -- docs/roadmap/)
+  printf '%s\n' "$rows" | awk '
+    function finish() { if (defect && !low) print file; defect = low = marks = 0 }
+    /^diff --git / { finish(); next }
+    /^\+\+\+ / { file = $0; next }
+    /^\+---[ \t]*$/ { marks++; next }
+    marks == 1 && /^\+kind: *defect/ { defect = 1 }
+    marks == 1 && /^\+severity: *low[ \t]*$/ { low = 1 }
+    END { finish() }'
 }
 
 # The history file is deleted when the task closes, so the check reads its
 # text from the commits of the branch.
 check_review() {
   history=$(git log -p --no-renames --format= "$base..HEAD" -- docs/history/)
-  regression=$(printf '%s\n' "$history" | only '^\+regression: .')
+  regression=$(printf '%s\n' "$history" | sed -n 's/^+//p' | only "$regression_line")
   if [ -z "$regression" ]; then
-    wait_for_owner "the Review section has no line 'regression:'."
+    wait_for_owner "the Review section has no line 'regression:'. It is a line of its own, as '- regression: none, this change fixes no fault.'"
   fi
   newest=$(last_history)
   if [ -z "$newest" ]; then
@@ -327,15 +370,14 @@ check_review() {
     for source in $all; do check_plan_section "$source"; done
     check_plan
   fi
-  defects=$(git diff --no-renames --diff-filter=A --unified=0 "$base" HEAD -- docs/roadmap/)
-  defects=$(printf '%s\n' "$defects" | only '^\+kind: *defect')
+  defects=$(open_defects)
   # Without docs/adr/, a planned requirement row replaces a roadmap row.
   if [ ! -d docs/adr ]; then
     rows=$(git diff --unified=0 "$base" HEAD -- docs/requirements/)
     defects=$defects$(printf '%s\n' "$rows" | only '^\+.*\| planned \|')
   fi
   if [ -n "$defects" ]; then
-    wait_for_owner "the branch adds open work: a roadmap row of the kind defect, or a planned requirement row."
+    wait_for_owner "the branch adds open work: a roadmap row of the kind defect without 'severity: low', or a planned requirement row."
   fi
 }
 

@@ -139,6 +139,38 @@ class MergeCheck(unittest.TestCase):
                 self.assert_waits(name)
                 self.assert_passes("MERGE_HOLD_FILES=other/")
 
+    def test_an_openapi_file_with_only_a_new_version_passes(self):
+        """id: R-2026-12-28-26e"""
+        contract = (
+            '{{\n  "info": {{\n    "version": "{}"\n  }},\n  "paths": {{{}}}\n}}\n'
+        )
+        yaml = "info:\n  version: {}\npaths: {}\n"
+        workflow = "on: push\nversion: {}\n"
+        self.start_from(
+            {
+                "shared/openapi.json": contract.format("1.0.0", ""),
+                "openapi.yaml": yaml.format("1.0.0", "{}"),
+                ".github/workflows/openapi.yml": workflow.format("1.0"),
+            }
+        )
+        self.commit(
+            {
+                "shared/openapi.json": contract.format("1.1.0", ""),
+                "openapi.yaml": yaml.format("1.1.0", "{}"),
+            }
+        )
+        self.assert_passes()
+        for name, text in (
+            ("shared/openapi.json", contract.format("1.1.0", '"/a": {}')),
+            ("shared/openapi.json", contract.format("1.0.0", '"/a": {}')),
+            ("openapi.yaml", yaml.format("1.1.0", "{a: 1}")),
+            (".github/workflows/openapi.yml", workflow.format("1.1")),
+        ):
+            with self.subTest(name=name, text=text):
+                self.git("checkout", "-q", "-B", "task", "main")
+                self.commit({name: text})
+                self.assert_waits(f"files that wait: {name}")
+
     def test_a_change_of_its_own_settings_waits(self):
         """id: R-2026-12-28-26e"""
         include = "include .claude/skills/r-github-pipeline/sdlc.mk\n"
@@ -347,6 +379,12 @@ class MergeCheck(unittest.TestCase):
         self.commit({"src/a.test.ts": text})
         self.assert_passes()
 
+    def test_a_text_with_a_word_for_a_skip_passes(self):
+        """id: R-2026-12-28-26e"""
+        text = 'it("x", () => {\n  type("todo: x !2026-12-24");\n});\n'
+        self.commit({"src/a.test.ts": text})
+        self.assert_passes()
+
     def test_an_open_finding_waits(self):
         """id: R-2026-12-28-26e"""
         for name, text in (
@@ -358,10 +396,35 @@ class MergeCheck(unittest.TestCase):
                 self.commit({name: text})
                 self.assert_waits("the branch adds open work")
 
+    def test_only_a_low_defect_passes(self):
+        """id: R-2026-12-28-26e"""
+        low = "---\nid: W-8\nkind: defect\nseverity: low\n---\n"
+        self.commit({"docs/roadmap/W-8.md": low})
+        self.assert_passes()
+        high = "---\nid: W-9\nkind: defect\n---\nseverity: low\n"
+        for order in ("W-7", "W-9"):
+            with self.subTest(order=order):
+                self.git("checkout", "-q", "-B", "task", "main")
+                self.commit(
+                    {"docs/roadmap/W-8.md": low, f"docs/roadmap/{order}.md": high}
+                )
+                self.assert_waits("the branch adds open work")
+
     def test_a_review_without_the_regression_line_waits(self):
         """id: R-2026-12-28-26e"""
-        self.commit(review=PROVEN)
-        self.assert_waits("no line 'regression:'")
+        for line in ("", "- plan: proven: a, by b. regression: none.", "- regression:"):
+            with self.subTest(line=line):
+                self.git("checkout", "-q", "-B", "task", "main")
+                self.commit(review=f"{PROVEN}\n\n{line}")
+                self.assert_waits("no line 'regression:'")
+
+    def test_the_regression_line_can_stand_in_a_list(self):
+        """id: R-2026-12-28-26e"""
+        for start in ("- ", "* ", "1. ", "- **", "- `"):
+            with self.subTest(start=start):
+                self.git("checkout", "-q", "-B", "task", "main")
+                self.commit(review=f"{PROVEN}\n{start}{REGRESSION}")
+                self.assert_passes()
 
     def test_a_review_without_a_line_for_the_plan_waits(self):
         """id: R-2026-12-30-3td"""
