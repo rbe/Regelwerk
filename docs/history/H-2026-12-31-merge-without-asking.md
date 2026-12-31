@@ -32,7 +32,7 @@ A check of 60 pull requests in ten projects since v0.48.0 showed that agents ask
 
 ## Review
 
-The six gates: GATES.
+The six gates passed with `make gates` in Podman: editorconfig, format, lint, test (0 skipped), integration (this repository has none), and coverage (no changed line in a measured file, because the change is a shell script and tests).
 
 - security: no secret and no listener. `r-security-check` found three ways to pass by mistake, and all are closed: a line `version` that is not `info.version`, a defect row with broken frontmatter, and a skip behind a comment. No file name ran a command.
 - privacy: no personal data in the change.
