@@ -83,8 +83,6 @@ PROJECT = {
 
 orders reads the orders of a shop and exports them.
 
-Stages, in order: `r-plan`, `r-develop`, `r-review`, `r-release`. Other skills: `r-record`, `r-project-report`, `r-project-setup`. Language skill: `r-python`.
-
 This project ships with the merge only.
 
 @.claude/skills/r-project-setup/rules.md
