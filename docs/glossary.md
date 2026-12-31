@@ -23,11 +23,12 @@ Each row is one term that the user and the agents use for one thing. `r-record` 
 | proposal | The plan of one roadmap row, for work that waits. | `docs/proposals/` in a product repository |
 | release note | The note of one tag of this collection: what changed, and what a project changes when it takes the tag. It is the text of the GitHub Release of the tag. | GitHub Releases of `rbe/ralfskills` |
 | release pull request | The one pull request that raises `version` in `apm.yml` of this collection, with the release note as its description; an agent opens it only when the owner asks for a release. | `docs/requirements/collection.md` |
+| project skill | A skill of one project, in `.claude/skills/` of that project, whose name does not start with `r-`. | `.claude/skills/` in a product repository |
 | report | A snapshot of one day about this collection or its projects, such as an adoption report, a token cost report, or a state report; a report skill writes it on request, and Git does not hold it. | `build/reports/` |
 | requirement row | One rule or one piece of open work of this collection, with the status `in force` or `planned`. | `docs/requirements/` |
 | roadmap row | One piece of work, one defect, or one open question of a product repository, in one file. | `docs/roadmap/` in a product repository |
 | size | How much `r-plan` plans for a change: small, normal, or large. The line `size:` of the Plan section holds it. | `skills/r-plan/SKILL.md` |
-| skill | One directory `skills/r-<name>/` with a `SKILL.md` that an agent loads for one kind of work. | `skills/` |
+| skill | One directory with a `SKILL.md`, in this collection `skills/r-<name>/`, that an agent loads for one kind of work. | `skills/` |
 | slice | One change that ships on its own, from plan to release. | none |
 | stage | One of the four skills `r-plan`, `r-develop`, `r-review`, and `r-release`, run in this order. | `skills/` |
 | tool image | The one image `localhost/NAME-tools:CHECKSUM` (NAME in lower case) that `tool-image.mk` builds from `tools/Containerfile` for every language of a project. | `skills/r-project-setup/tool-image.mk` |

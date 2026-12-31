@@ -28,7 +28,7 @@ The text that each project copies from the entry file template moves into `rules
 
 `rules.md` has a part "Skills" with the order of the stages, the place of the skill list, and what a project skill is. The template, the entry file of this collection, setup mode, report mode, README, the collection map, and the rows follow. `check-docs` checks the import line. python: `check_docs.py` and the tests. shell: the comment and the help text in `check-docs.mk`. The new check passes on the entry files of all ten projects as they are now, so it does not stop their update. `r-review` runs the gates.
 
-- Decided: the word limit of `rules.md` rises from 870 to 970, because the template loses more words than `rules.md` gains. If wrong: each session reads about 95 words that could be shorter.
+- Decided: the word limit of `rules.md` rises from 870 to 1000, because the template loses about as many words as `rules.md` gains. If wrong: each session reads about 115 words that could be shorter.
 - Decided: a project skill is known by its name without `r-`, because a list in the entry file becomes old. If wrong: a project that names its own skill with `r-` hides it.
 
 ## Review
