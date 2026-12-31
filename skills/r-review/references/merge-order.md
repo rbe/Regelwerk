@@ -8,7 +8,7 @@ A task that changes more than one repository has one pull request in each reposi
 - If the pull request waits for another pull request, the first line of the block is `Merge after: <owner/repo>#<number>`.
 - The next line says which step this pull request is, as `This pull request is step 3 of 5. It waits for step 2.`
 - Then a numbered list holds every step of the task in every repository. Each step names the repository, the pull request or the commands, who does the step, and the step that it waits for.
-- The steps that only the owner can do come before the first merge that needs them. Examples are a secret such as `DEPS_TOKEN` that gives one repository read access to another, a repository permission, and a tag.
+- The steps that only the owner can do come before the first merge that needs them. Examples are a secret such as `DEPS_TOKEN` that gives one repository read access to another, a repository permission, and a tag without `TAG_VERSION_FILE`.
 - A merge step of a branch that another repository pins by commit says: merge with a merge commit, do not squash or rebase.
 - A tag step names the repository, the branch, and the tag. If that repository sets `TAG_VERSION_FILE`, its CI creates the tag after the merge, and the agent waits for it. If its CI does not run, the owner types `git pull` and `make release-tag`.
 - Without `TAG_VERSION_FILE`, the tag step names the commands that the owner types: `git pull`, `make check-tag TAG=vX.Y.Z`, `git tag vX.Y.Z`, and `git push origin vX.Y.Z`. The next step is the pull request that moves the pin to that tag.

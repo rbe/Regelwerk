@@ -22,7 +22,18 @@ class ReleaseTag(support.CollectionRepository):
         self.git("tag", "not-a-version", "HEAD")
 
     def release_tag(self, *settings):
-        return self.make("release-tag", *settings)
+        return self.make("release-tag", *settings, CI="true")
+
+    def test_a_person_cannot_tag_a_branch_of_this_collection(self):
+        """id: R-2026-12-31-2yj"""
+        self.git("push", "-q", "-u", "origin", "main")
+        self.git("checkout", "-q", "-b", "topic")
+        self.write_version("0.25.0")
+        self.commit_release("not merged")
+        result = self.make("release-tag", CI="")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("check out the tip of main", result.stderr)
+        self.assertEqual(self.remote_tags(), [])
 
     def remote_tags(self):
         return self.git("tag", "-l", cwd=self.origin).split()
@@ -167,7 +178,7 @@ class ProjectTag(unittest.TestCase):
 
     def test_a_version_that_is_no_release_stops_the_target(self):
         """id: R-2026-12-31-2yj"""
-        for version in ("2.0.0-rc.1", "2.0", "*"):
+        for version in ("2.0.0-rc.1", "2.0", "02.0.0", "*"):
             with self.subTest(version=version):
                 self.commit("package.json", self.package(version))
                 result = self.release_tag()
@@ -194,6 +205,15 @@ class ProjectTag(unittest.TestCase):
         self.assertIn("git remote set-head origin --auto", result.stderr)
         self.assertEqual(self.git("tag", "-l"), "")
         self.assertEqual(self.remote_tags(), [])
+
+    def test_a_tag_that_is_only_on_this_machine_is_named(self):
+        """id: R-2026-12-31-2yj"""
+        self.git("tag", "v1.2.0")
+        result = self.release_tag(ci="")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("exists only on this machine", result.stderr)
+        self.git("push", "-q", "origin", "v1.2.0")
+        self.assertEqual(self.release_tag(ci="").returncode, 0)
 
     def test_a_failed_push_leaves_no_local_tag(self):
         """id: R-2026-12-31-2yj"""

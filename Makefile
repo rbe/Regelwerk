@@ -45,7 +45,7 @@ READ_VERSION = sed -n '/^version:[[:space:]]*\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0
 
 # release-tag of tag.mk tags the version of apm.yml. The CI job release-tag
 # runs it on a push to main, so the merge of the release pull request
-# (R-205) creates the tag.
+# (R-205) creates the tag. check-tag of tag.mk keeps a person on the tip.
 TAG_VERSION_FILE = apm.yml
 include skills/r-github-pipeline/tag.mk
 

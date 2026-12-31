@@ -101,9 +101,7 @@ SDLC_CI ?= setup build editorconfig format lint test integration coverage $(if $
 # macros that they share with this file.
 include $(SDLC_MK_DIR)gh.mk
 
-# tag.mk holds release-tag. On the machine of a person, check-tag refuses
-# a tag that is not at the tip of the default branch.
-TAG_CHECK = $(THIS_MAKE) --no-print-directory check-tag TAG="$$tag"
+# tag.mk holds check-tag and release-tag.
 include $(SDLC_MK_DIR)tag.mk
 CI_BOARD_FILES ?= $(BOARD_FILES)
 
@@ -409,32 +407,6 @@ version: ## Print MAJOR.MINOR.PATCH-run. PRINT=tag prints the vX.Y.Z tag
 	printf '%s\n' "$(GITHUB_RUN_NUMBER)" | grep -Eq '^[1-9][0-9]*$$' \
 	  || { echo "GITHUB_RUN_NUMBER must be a positive integer. Refusing to invent a build number." >&2; exit 1; }; \
 	printf '%s-%s\n' "$${tag#v}" "$(GITHUB_RUN_NUMBER)"
-
-check-tag: ## Fail when TAG is not a new vMAJOR.MINOR.PATCH at the tip of the default branch. Run it before the tag is pushed
-	@set -eu; \
-	tag="$${TAG:-}"; \
-	if [ -z "$$tag" ]; then echo "check-tag: set TAG=vMAJOR.MINOR.PATCH." >&2; exit 1; fi; \
-	printf '%s\n' "$$tag" | grep -Eq '$(SEMVER_RE)' \
-	  || { echo "check-tag: '$$tag' is not vMAJOR.MINOR.PATCH." >&2; exit 1; }; \
-	pushed="$${PUSHED:-}"; \
-	strict=$$(git tag -l 'v[0-9]*' | grep -E '$(SEMVER_RE)' || true); \
-	if printf '%s\n' "$$strict" | grep -qx "$$tag"; then \
-	  if [ -z "$$pushed" ] || [ "$$(git rev-parse "$$tag^{commit}")" != "$$(git rev-parse "$$pushed^{commit}")" ]; then echo "check-tag: the tag $$tag exists." >&2; exit 1; fi; \
-	fi; \
-	newest=$$(printf '%s\n%s\n' "$$strict" "$$tag" | grep . | sed 's/^v//' | $(SEMVER_MAX)); \
-	if [ "v$$newest" != "$$tag" ]; then echo "check-tag: $$tag is not newer than v$$newest." >&2; exit 1; fi; \
-	tip=$$(git rev-parse -q --verify "origin/$(DEFAULT_BRANCH)" || git rev-parse -q --verify "$(DEFAULT_BRANCH)" || true); \
-	if [ -n "$$pushed" ]; then \
-	  if [ -z "$$tip" ] || [ "$$(git rev-parse "$$pushed^{commit}")" != "$$tip" ]; then \
-	    echo "check-tag: the tag $$tag does not point to the tip of $(DEFAULT_BRANCH)." >&2; exit 1; \
-	  fi; \
-	else \
-	  branch=$$(git rev-parse --abbrev-ref HEAD); \
-	  if [ "$$branch" != "$(DEFAULT_BRANCH)" ] || [ -z "$$tip" ] || [ "$$(git rev-parse HEAD)" != "$$tip" ]; then \
-	    echo "check-tag: check out the tip of $(DEFAULT_BRANCH) before the tag. HEAD is on '$$branch'. If $(DEFAULT_BRANCH) is not the default branch on GitHub, run git remote set-head origin --auto." >&2; exit 1; \
-	  fi; \
-	fi; \
-	printf '%s\n' "check-tag: $$tag is a new tag at the tip of $(DEFAULT_BRANCH)."
 
 # help-group: Gates
 ci: ## Run the CI steps from setup to report on this machine, in order. Does not publish
