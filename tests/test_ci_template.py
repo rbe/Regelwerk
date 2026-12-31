@@ -172,8 +172,35 @@ class WorkflowTemplate(unittest.TestCase):
         self.assertIn("          NEEDS: ${{ toJSON(needs) }}\n", job)
         self.assertEqual(
             set(re.findall(r"(?m)^      - ([a-z-]+)$", job)),
-            {"setup", "build", "test", "docs", "publish-container"},
+            {"setup", "build", "test", "docs", "publish-container", "release-tag"},
         )
+
+    def test_the_tag_job_runs_only_after_a_passed_push_to_the_default_branch(self):
+        """id: R-2026-12-31-2yj"""
+        job = self.jobs["release-tag"]
+        self.assertEqual(
+            re.findall(r"(?m)^      - ([a-z-]+)$", job),
+            ["setup", "build", "test", "docs"],
+        )
+        condition = " ".join(if_line(job).replace(">-", "").split())
+        self.assertEqual(
+            condition.split(" && "),
+            [
+                "!cancelled()",
+                "needs.setup.outputs.release-tag == 'true'",
+                "!contains(needs.*.result, 'failure')",
+                "!contains(needs.*.result, 'cancelled')",
+                "github.event_name == 'push'",
+                "github.ref == format('refs/heads/{0}', "
+                "github.event.repository.default_branch)",
+            ],
+        )
+        self.assertIn(
+            "release-tag: ${{ steps.scope.outputs.release-tag }}\n", self.jobs["setup"]
+        )
+        self.assertIn("    permissions:\n      contents: write\n    steps:\n", job)
+        self.assertIn("          fetch-depth: 0\n          fetch-tags: true\n", job)
+        self.assertEqual(re.findall(r"run: (.*)", job), ["make release-tag"])
 
     def test_the_dependencies_pass_only_when_make_setup_packed_them(self):
         """id: R-177"""

@@ -40,6 +40,7 @@ OPTIONAL_SKILL_TARGETS = {
         "pull-request",
         "pull-request-merge",
         "publish-container",
+        "release-tag",
         "report",
         "run",
         "version",

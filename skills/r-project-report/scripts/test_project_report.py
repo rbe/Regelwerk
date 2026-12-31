@@ -904,8 +904,15 @@ class ReviewRulesTest(unittest.TestCase):
         )
         self.assertIn(commands, self.merge_order())
         release = self.skill("r-release")
+        self.assertIn("`git pull` and `make release-tag`", self.merge_order())
         self.assertIn("tell the owner the tag and the commands", release)
-        self.assertIn("This skill creates none.", release)
+
+    def test_ci_or_the_owner_creates_the_tag_and_the_agent_waits_for_it(self):
+        """id: R-2026-12-31-2yj"""
+        release = self.skill("r-release")
+        self.assertIn("The agent creates no `v*` tag.", release)
+        self.assertIn("`TAG_VERSION_FILE`", release)
+        self.assertIn("raise the version", self.skill("r-develop"))
 
     def test_the_merge_order_puts_owner_steps_before_the_first_merge(self):
         """id: R-168"""
@@ -2945,6 +2952,7 @@ class CiScopeRecipeTest(unittest.TestCase):
                     "DEFAULT_BRANCH": "main",
                     "CI_BOARD_FILES": self.BOARD,
                     "RENDER_DOCS": "1",
+                    "TAG_VERSION_FILE": "package.json",
                     "THIS_MAKE": str(root / "bin" / "status"),
                 },
             )
@@ -2977,7 +2985,7 @@ class CiScopeRecipeTest(unittest.TestCase):
             ["docs/history/H-1.md", "docs/ROADMAP.md", "docs/proposals/P-1.md"]
         )
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(written, "board-only=true\ndocs=true\n")
+        self.assertEqual(written, "board-only=true\ndocs=true\nrelease-tag=true\n")
         self.assertEqual(calls, "--no-print-directory ci-status SHA=a1\n")
         self.assertIn("setup, build, and test skip", summary)
 
@@ -2987,7 +2995,7 @@ class CiScopeRecipeTest(unittest.TestCase):
             ["docs/history/H-1.md"], before="0" * 40, base="m1"
         )
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(written, "board-only=true\ndocs=true\n")
+        self.assertEqual(written, "board-only=true\ndocs=true\nrelease-tag=true\n")
         self.assertEqual(calls, "--no-print-directory ci-status SHA=m1\n")
 
     def test_every_other_push_runs_the_jobs_and_names_the_reason(self):
@@ -3005,7 +3013,7 @@ class CiScopeRecipeTest(unittest.TestCase):
         for kwargs, reason in cases:
             result, written, _calls, summary = self.scope(**kwargs)
             self.assertEqual(result.returncode, 0, f"{kwargs} {result.stderr}")
-            self.assertEqual(written, "board-only=false\ndocs=true\n", str(kwargs))
+            self.assertEqual(written, "board-only=false\ndocs=true\nrelease-tag=true\n", str(kwargs))
             self.assertIn("setup, build, and test run", summary, str(kwargs))
             self.assertIn(reason, summary, str(kwargs))
 
@@ -3331,6 +3339,7 @@ HELP_GROUP_OF = {
     "test-ids": "Board",
     "version": "Delivery",
     "check-tag": "Delivery",
+    "release-tag": "Delivery",
     "publish-tags": "Delivery",
     "report": "Delivery",
     "login": "Delivery",

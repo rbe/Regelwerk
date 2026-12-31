@@ -43,32 +43,11 @@ include skills/r-github-pipeline/gh.mk
 # READ_VERSION prints the version of apm.yml, from a file or a pipe.
 READ_VERSION = sed -n '/^version:[[:space:]]*\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)[[:space:]]*$$/{s//\1/p;q;}'
 
-# release-tag belongs to this collection only. It is no skill. The CI job
-# release-tag runs it on a push to main. The merge of the release pull
-# request, which raises version in apm.yml (R-205), creates the tag vX.Y.Z, and
-# the owner no longer tags by hand. A tag pushed with the token of the
-# workflow starts no other workflow. RELEASE_REMOTE is the remote that
-# receives the tag.
-RELEASE_REMOTE ?= origin
-
-.PHONY: release-tag
-
-# help-group: Delivery
-release-tag: ## Tag HEAD with v<version> of apm.yml when that version is higher than the newest v* tag, and push the tag
-	@set -eu; \
-	version=$$($(READ_VERSION) apm.yml); \
-	if [ -z "$$version" ]; then printf '%s\n' "release-tag: apm.yml has no version of the form MAJOR.MINOR.PATCH." >&2; exit 1; fi; \
-	tag="v$$version"; \
-	if git rev-parse -q --verify "refs/tags/$$tag" >/dev/null; then printf '%s\n' "release-tag: the tag $$tag exists. Nothing tagged."; exit 0; fi; \
-	newest=$$(git tag -l 'v[0-9]*' | sed -n 's/^v\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)$$/\1/p' | $(SEMVER_MAX)); \
-	if [ -n "$$newest" ]; then \
-	  top=$$(printf '%s\n%s\n' "$$newest" "$$version" | $(SEMVER_MAX)); \
-	  if [ "$$top" != "$$version" ]; then printf '%s\n' "release-tag: version $$version of apm.yml is not higher than the newest tag v$$newest. Nothing tagged."; exit 0; fi; \
-	fi; \
-	name=$$(git config user.name || printf '%s' '$(BOT_NAME)'); email=$$(git config user.email || printf '%s' '$(BOT_EMAIL)'); \
-	git -c user.name="$$name" -c user.email="$$email" tag -a "$$tag" -m "RalfSkills $$tag" HEAD; \
-	git push "$(RELEASE_REMOTE)" "refs/tags/$$tag"; \
-	printf '%s\n' "release-tag: created and pushed $$tag."
+# release-tag of tag.mk tags the version of apm.yml. The CI job release-tag
+# runs it on a push to main, so the merge of the release pull request
+# (R-205) creates the tag.
+TAG_VERSION_FILE = apm.yml
+include skills/r-github-pipeline/tag.mk
 
 # release-check belongs to this collection only (R-205). A pull request
 # of a change leaves version in apm.yml as it is. Only the release pull
