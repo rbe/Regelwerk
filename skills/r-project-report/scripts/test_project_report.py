@@ -3355,6 +3355,7 @@ HELP_GROUP_OF = {
     "links-check": "Board",
     "history-close": "Board",
     "history-check": "Board",
+    "rule-changes": "Board",
     "board-check": "Board",
     "test-ids": "Board",
     "version": "Delivery",

@@ -27,6 +27,7 @@ Each row is one term that the user and the agents use for one thing. `r-record` 
 | report | A snapshot of one day about this collection or its projects, such as an adoption report, a token cost report, or a state report; a report skill writes it on request, and Git does not hold it. | `build/reports/` |
 | requirement row | One rule or one piece of open work of this collection, with the status `in force` or `planned`. | `docs/requirements/` |
 | roadmap row | One piece of work, one defect, or one open question of a product repository, in one file. | `docs/roadmap/` in a product repository |
+| rule change | An ADR or a requirement row that a branch adds, changes, or removes. `make rule-changes` lists each one, and the line `rule change:` of the Plan section holds the answer of the owner. | `skills/r-record/scripts/rule-changes.sh` |
 | size | How much `r-plan` plans for a change: small, normal, or large. The line `size:` of the Plan section holds it. | `skills/r-plan/SKILL.md` |
 | skill | One directory with a `SKILL.md`, in this collection `skills/r-<name>/`, that an agent loads for one kind of work. | `skills/` |
 | slice | One change that ships on its own, from plan to release. | none |
