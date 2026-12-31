@@ -42,4 +42,21 @@ The skills, `rules.md`, the templates, the agent `r-reviewer`, and `merge-check.
 
 ## Review
 
-Not invoked yet.
+`make gates` passed: editorconfig, format, lint, test with 692 tests and no skipped test, integration, which has no entry here, and coverage. `r-reviewer` read the change and found ten faults, all fixed. A second read confirmed the fixes and found four small faults, which are fixed too. The most important: an earlier task of a branch escaped the check, a change that became large later had no way to its plan review, and the review and the script counted a moved file differently.
+
+- security: read by its agent, no finding. `merge-check.sh` reads history files of the branch and runs only Git and text tools.
+- privacy, ux-ui-design, api-design, observability: no personal data, screen, route, or log line changes.
+- performance: a few more Git calls in one target that runs once for a task.
+- plan: proven: `make merge-check` waits when a line is missing, by `test_a_plan_without_the_lines_of_its_size_waits`.
+- plan: proven: the limits hold at their edge, by `test_a_change_that_outgrew_its_plan_waits`.
+- plan: proven: each task of a branch counts alone, by `test_only_the_newest_task_of_the_branch_counts_for_its_size` and `test_an_earlier_task_of_the_branch_needs_its_plan_too`.
+- plan: proven: the script and `r-plan` name the same limits, by `test_the_check_and_the_skill_name_the_same_limits`.
+- plan: proven: a fault gets its cause before its plan, by `test_a_fix_starts_with_the_cause`.
+- plan: proven: `r-reviewer` reads a large plan, by `test_the_reviewer_also_reads_the_plan_of_a_large_change`.
+- plan: proven: the general rules hold the start of a change within their word limit, by `test_the_entry_file_its_template_and_the_rules_stay_within_their_word_limits`.
+- plan: proven: `r-develop`, `r-review`, and `r-component-upgrade` follow the plan, in the text of their `SKILL.md`.
+- plan: proven: the sixth case of `make agent-test` judges a plan with and without the lines, by `test_wrong_work_fails_its_case_with_the_reason`.
+
+regression: none, this change fixes no fault.
+
+Not run: `make agent-test`, because only the owner starts it. So no real agent has shown yet that it follows the new start. Left alone: the old sentence in the entry files of the projects.
