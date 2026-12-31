@@ -278,6 +278,7 @@ class GradleJar(unittest.TestCase):
         task = text.split("tasks.register('distJar', Sync) {")[1].split("\n}\n")[0]
         self.assertIn("from tasks.named('jar')", task)
         self.assertIn("into layout.buildDirectory.dir('dist')", task)
+        self.assertIn('rename { "${project.name}.jar" }', task)
 
 
 class LocalTags(ContainerCase):
