@@ -203,9 +203,7 @@ def main():
     for error in errors:
         print(error, file=sys.stderr)
     if not errors:
-        print(
-            "check-docs: no skill text names a missing path or a missing target"
-        )
+        print("check-docs: no skill text names a missing path or a missing target")
     return 1 if errors else 0
 
 
