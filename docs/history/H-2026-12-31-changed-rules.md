@@ -48,4 +48,30 @@ shell: the script and the makefiles. ShellCheck finds nothing in the two scripts
 
 ## Review
 
-Not invoked yet.
+Gates: `make gates` passed on the last commit of the code. `test` skipped no test. `integration` has no entry in this collection, so its count of skipped tests is unknown. CI runs `editorconfig`, `format`, `lint`, and `test`.
+
+security: the security agent read the diff. No secret, no listener, and only named commands. It found three faults in the description, which are fixed.
+privacy: no personal data in the script, the tests, or the documents.
+ux-ui-design: no screen. I read the shape of the list as Markdown, and the first real pull request shows it on GitHub.
+api-design: a new target and two line forms. No target and no form changes its meaning.
+observability: each reason to wait names the rule ids, the target that prints the texts, and the form of the line.
+performance: one run on the largest repository takes 0.3 seconds.
+
+Findings, all fixed on this branch:
+
+- `r-reviewer` found nine points in the first read, and the security agent found the same or related faults. The worst were a sentence that moved to another section and stayed unseen, and a description that lost its text after a lost end marker.
+- A new session of `r-reviewer` read the fixes. Two findings were not fully removed: a sentence that moved between lists of another form, and a `**` in a code span. It also found four faults of the fixes. I corrected these points and checked them with tests, and no third agent read them.
+- `test_a_skill_names_each_of_its_reference_files` failed, because two skills named a file of `r-record`. They now name the skill.
+
+Points of the plan:
+
+- plan: proven: the pull request lists each added, changed, and removed rule with the old and the new text, `test_the_description_lists_the_changed_rules_and_a_second_run_renews_them` and `tests/test_rule_changes.py`.
+- plan: proven: `make merge-check` waits when a rule in force changes or goes without the answer of the owner, `test_a_changed_rule_in_force_waits_for_the_answer_of_the_owner`.
+- plan: proven: a new rule, a new sentence, a reason, a planned row, and a change of links, format, or order do not wait, `test_an_added_rule_or_sentence_or_reason_is_listed_and_not_held` and `test_links_and_format_and_order_are_no_change`.
+- plan: proven: the line `same rule:` covers a changed text and no removed rule, `test_a_line_same_rule_covers_a_changed_text_and_no_removed_rule`.
+- plan: proven: the answer can name the ADR that supersedes the old one, `test_the_answer_can_name_the_adr_that_supersedes_the_old_one`.
+- plan: proven: a moved row, a pipe, a code block, an edited description, a second run, and a long description work, `tests/test_rule_changes.py`.
+- plan: proven: an update of the skills and a release still merge, because `templates/ci.yml` does not run `make merge-check` for an update, and `make release-check` allows only `apm.yml` in a release.
+- regression: none, this change fixes no fault.
+
+Left alone: the length of the stage skills, the glossary and the roadmap in the list, and the version of this collection. `make merge-check` holds this pull request itself, because it changes the check.
