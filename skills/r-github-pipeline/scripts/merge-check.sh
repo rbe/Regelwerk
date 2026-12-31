@@ -28,14 +28,12 @@ test_lists='^[[:space:]]*((override|export)[[:space:]]+)?[A-Z0-9_]+_TESTS[[:spac
 source_path='\.(py|[cm]?[jt]sx?|java|groovy|go|sh|bash)$'
 test_path='(^|/)(tests?|__tests__)/|(^|/)test_[^/]*\.py$|_test\.(go|py)$|\.(test|spec)\.[cm]?[jt]sx?$|\.bats$|(Tests?|Spec)\.(java|groovy)$'
 test_start='^[[:space:]]*((async )?def test|func Test|@Test([^A-Za-z]|$)|@ParameterizedTest|(it|test)(\.each.*)?\(|@test |def ")'
-test_skip='@(unittest\.)?skip|skipTest\(|SkipTest|pytest\.skip\(|mark\.(skip|xfail)|@(Disabled|Ignore)|(^|[^A-Za-z])assume(True|False|That|NoException)|(^|[^A-Za-z.])t\.([Ss]kip|todo)|(^|[^A-Za-z.])(it|test|describe|suite)\.(skip|todo|only)|(^|[^A-Za-z])x(it|describe)\(|(^|[{,])[[:space:]]*(skip|todo|only): *[^f,;[:space:]]|^[[:space:]]*skip([[:space:]]|$)'
-# The version line of an OpenAPI file, in JSON and in YAML.
-version_line='^[[:space:]]*("version": *"[0-9][^"]*",?|version: *["'\'']?[0-9][0-9A-Za-z.+-]*["'\'']?)[[:space:]]*$'
+test_skip='@(unittest\.)?skip|skipTest\(|SkipTest|pytest\.skip\(|mark\.(skip|xfail)|@(Disabled|Ignore)|(^|[^A-Za-z])assume(True|False|That|NoException)|(^|[^A-Za-z.])t\.([Ss]kip|todo)|(^|[^A-Za-z.])(it|test|describe|suite)\.(skip|todo|only)|(^|[^A-Za-z])x(it|describe)\(|(^|[{,(]|\*/)[[:space:]]*(skip|todo|only): *[^f,;[:space:]]|^[[:space:]]*skip([[:space:]]|$)'
 # The start of a line of the Review section, in any list form.
 list_start='^[[:space:]]*([-*+]|[0-9]+[.)])?[[:space:]]*([[][ xX][]][[:space:]]*)?[*_`]*'
 # As "- plan: proven: ..." and "- regression: ...".
 plan_line="${list_start}[Pp]lan[*_]*:"
-regression_line="${list_start}[Rr]egression[*_\`]*:[*_\`[:space:]]*[^*_\`[:space:]]"
+regression_line="^[[:space:]]*([-*+]|[0-9]+[.)])?[[:space:]]*[*_\`]*[Rr]egression[*_\`]*:[*_\`[:space:]]*[^*_\`[:space:]]"
 # The limits of the mode size of r-plan. A unit test compares them.
 small_files=3
 small_lines=50
@@ -79,20 +77,39 @@ check_gates() {
   fi
 }
 
+# Prints an OpenAPI file of a commit with V in place of the value of
+# info.version, and fails without that value. info stands at the top level,
+# and version is its direct child.
+without_api_version() {
+  git show "$1:$2" | awk '
+    function indent(line) { match(line, /^[ \t]*/); return RLENGTH }
+    /^[ \t]*$/ || /^[ \t]*#/ || /^(---|[{])[ \t]*$/ { print; next }
+    !top_known { top = indent($0); top_known = 1 }
+    inside && indent($0) <= top { inside = 0 }
+    inside && !child { child = indent($0) }
+    inside && indent($0) == child && !found && (/^[ \t]*"version": *"[0-9][0-9A-Za-z.+-]*",?[ \t]*$/ || /^[ \t]*version: *[0-9][0-9A-Za-z.+-]*[ \t]*$/ || /^[ \t]*version: *"[0-9][0-9A-Za-z.+-]*"[ \t]*$/) {
+      found = 1; sub(/[0-9][0-9A-Za-z.+-]*/, "V")
+    }
+    !seen && indent($0) == top && /^[ \t]*("info": *[{]|info:)[ \t]*$/ { inside = seen = 1 }
+    { print }
+    END { exit !found }'
+}
+
 # Says whether the change of an OpenAPI file only replaces its version. A
 # project raises that number with each release, and the API stays the same.
 only_new_version() {
   case "$1" in
-    .github/*) return 1 ;;
+    .github/* | .claude/*) return 1 ;;
+  esac
+  case "${1##*/}" in
     *openapi*.json | *openapi*.yaml | *openapi*.yml) ;;
     *) return 1 ;;
   esac
-  lines=$(git_plain diff --no-renames --unified=0 "$base" HEAD -- ":(literal)$1" | awk '/^@@ / { body = 1; next } body && /^[-+]/')
-  for sign in - +; do
-    side=$(printf '%s\n' "$lines" | grep "^[$sign]" | cut -c 2-)
-    if [ "$(printf '%s\n' "$side" | grep -c '')" -ne 1 ]; then return 1; fi
-    if ! printf '%s\n' "$side" | grep -qE "$version_line"; then return 1; fi
-  done
+  summary=$(git_plain diff --no-renames --summary "$base" HEAD -- ":(literal)$1") || return 1
+  if [ -n "$summary" ]; then return 1; fi
+  before=$(without_api_version "$base" "$1") || return 1
+  after=$(without_api_version HEAD "$1") || return 1
+  [ "$before" = "$after" ]
 }
 
 # Keeps the file names of stdin whose change is more than a new version.
@@ -322,6 +339,17 @@ check_plan_section() {
   check_size "$size" "$1"
 }
 
+check_regression() {
+  regression=
+  for source in $newest; do
+    text=$(git show "$source")
+    regression=$regression$(printf '%s\n' "$text" | section Review | only "$regression_line")
+  done
+  if [ -z "$regression" ]; then
+    wait_for_owner "the Review section has no line 'regression:'. It is a line of its own, as '- regression: none, this change fixes no fault.'"
+  fi
+}
+
 check_plan() {
   points=
   for source in $newest; do
@@ -339,28 +367,28 @@ check_plan() {
   fi
 }
 
-# Prints each new roadmap row of the kind defect that is not low. Only its
-# frontmatter counts.
+# Prints each new roadmap row of the kind defect that is not low. A row is low
+# only when its frontmatter is complete and has the one line "severity: low",
+# so a row that the script cannot read is not low.
 open_defects() {
   rows=$(git_plain diff --no-renames --diff-filter=A --unified=0 "$base" HEAD -- docs/roadmap/)
   printf '%s\n' "$rows" | awk '
-    function finish() { if (defect && !low) print file; defect = low = marks = 0 }
-    /^diff --git / { finish(); next }
-    /^\+\+\+ / { file = $0; next }
-    /^\+---[ \t]*$/ { marks++; next }
-    marks == 1 && /^\+kind: *defect/ { defect = 1 }
-    marks == 1 && /^\+severity: *low[ \t]*$/ { low = 1 }
+    function finish() {
+      if (defect && !(marks > 1 && severities == 1 && low)) print file
+      defect = low = marks = severities = line = 0
+    }
+    /^diff --git / { finish(); file = $0; next }
+    /^\+\+\+ / && !line { next }
+    /^\+/ { line++ }
+    /^\+[ \t]*kind:[ \t]*["\047]?defect/ { defect = 1 }
+    /^\+---$/ && (line == 1 || marks == 1) { marks++; next }
+    marks == 1 && /^\+[ \t]*severity:/ { severities++; if (/^\+severity: low$/) low = 1 }
     END { finish() }'
 }
 
 # The history file is deleted when the task closes, so the check reads its
 # text from the commits of the branch.
 check_review() {
-  history=$(git log -p --no-renames --format= "$base..HEAD" -- docs/history/)
-  regression=$(printf '%s\n' "$history" | sed -n 's/^+//p' | only "$regression_line")
-  if [ -z "$regression" ]; then
-    wait_for_owner "the Review section has no line 'regression:'. It is a line of its own, as '- regression: none, this change fixes no fault.'"
-  fi
   newest=$(last_history)
   if [ -z "$newest" ]; then
     wait_for_owner "the branch has no history file, so no plan."
@@ -368,6 +396,7 @@ check_review() {
     newest_commit=${newest%%[:^]*}
     all=$(printf '%s\n' "$newest" | only '^HEAD:'; closed_history)
     for source in $all; do check_plan_section "$source"; done
+    check_regression
     check_plan
   fi
   defects=$(open_defects)

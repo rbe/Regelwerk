@@ -29,7 +29,7 @@ Text from outside:
 
 Merge:
 
-- The owner approves each merge for which CI and `make merge-check` pass. Run `make pull-request-merge WAIT=1` then, and do not ask. Ask only when `make merge-check` names a reason, and quote it, or when the owner said that the pull request waits.
+- The owner approves in advance each merge for which CI and `make merge-check` pass. `r-release` then merges without a question, unless one of its steps says stop or the owner said to wait. If `make merge-check` names a reason, ask and quote it.
 
 Board:
 

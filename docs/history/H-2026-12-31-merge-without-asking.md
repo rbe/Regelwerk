@@ -24,11 +24,11 @@ A check of 60 pull requests in ten projects since v0.48.0 showed that agents ask
 
 ## Develop
 
-`make merge-check` accepts the line `regression:` in a list, as it already did for `plan:`. It lets an OpenAPI file pass when only its version changed. It no longer takes the text `todo: x` in a string for a skipped test. A new roadmap row of the kind `defect` passes when its frontmatter has `severity: low`. `rules.md` has a section on the merge. `r-review` runs `make merge-check` before the close, because a wrong line is easy to correct while the history file is open. `r-shell` and `r-python` applied.
+`make merge-check` accepts the line `regression:` in a list, as it already did for `plan:`. It lets an OpenAPI file pass when only its version changed. It no longer takes the text `todo: x` in a string for a skipped test. A new roadmap row of the kind `defect` passes when its frontmatter has `severity: low`. The line `regression:` now counts only in the Review section of the newest history file. `rules.md` has a section on the merge. `r-review` runs `make merge-check` before the close, because a wrong line is easy to correct while the history file is open. `r-shell` and `r-python` applied.
 
-- Decided: a defect that the change itself caused is never low, because the owner allowed only small faults that a change found. If wrong: a pull request waits that could merge.
+- Decided: a defect that the change itself caused, or that shows a wrong result, is never low, because the owner allowed only small faults. If wrong: a pull request waits that could merge.
 - Decided: a row without `severity: low` waits, because an old row or a typing error must not pass. If wrong: the agent adds the line.
-- Decided: `rules.md` may grow to 1050 words, because every session must read this rule. If wrong: each session reads about 45 words more.
+- Decided: `rules.md` may grow to 1050 words, because every session must read this rule. The unit test for the word limit of R-76 now holds 1050. If wrong: each session reads about 45 words more.
 
 ## Review
 

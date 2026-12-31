@@ -144,7 +144,7 @@ class MergeCheck(unittest.TestCase):
         contract = (
             '{{\n  "info": {{\n    "version": "{}"\n  }},\n  "paths": {{{}}}\n}}\n'
         )
-        yaml = "info:\n  version: {}\npaths: {}\n"
+        yaml = "info:\n  title: a\n  version: {}\npaths: {}\n"
         workflow = "on: push\nversion: {}\n"
         self.start_from(
             {
@@ -170,6 +170,32 @@ class MergeCheck(unittest.TestCase):
                 self.git("checkout", "-q", "-B", "task", "main")
                 self.commit({name: text})
                 self.assert_waits(f"files that wait: {name}")
+
+    def test_another_line_version_of_an_openapi_file_waits(self):
+        """id: R-2026-12-28-26e"""
+        start = "info:\n  version: 1.0.0\npaths:\n  /a:\n    version: 1\n"
+        body = '{\n  "info": {\n    "version": "1"\n  },\n  "x": {\n    "version": "1"\n  }\n}\n'
+        skill = ".claude/skills/r-x/openapi.yaml"
+        names = ("openapi.yaml", "openapi/compose.yaml", skill)
+        self.start_from({"a.openapi.json": body, **dict.fromkeys(names, start)})
+        new = start.replace("1.0.0", "1.1.0")
+        for name, text in (
+            ("openapi.yaml", start.replace("version: 1\n", "version: 2\n")),
+            ("openapi.yaml", start.replace("  version: 1.0.0", "version: 1.0.0")),
+            ("openapi.yaml", start.replace("  version: 1.0.0\n", "") + "    v: 1\n"),
+            ("openapi.yaml", start.replace("1.0.0", '"1.0.0')),
+            ("a.openapi.json", body.replace('"1"\n  }\n}', '"2"\n  }\n}')),
+            (skill, new),
+        ):
+            with self.subTest(name=name, text=text):
+                self.git("checkout", "-q", "-B", "task", "main")
+                self.commit({name: text})
+                self.assert_waits(f"files that wait: {name}")
+        self.git("checkout", "-q", "-B", "task", "main")
+        self.commit({"openapi/compose.yaml": new})
+        self.assert_waits(
+            "files that wait: openapi/compose.yaml", "MERGE_HOLD_FILES=openapi/"
+        )
 
     def test_a_change_of_its_own_settings_waits(self):
         """id: R-2026-12-28-26e"""
@@ -366,6 +392,8 @@ class MergeCheck(unittest.TestCase):
             "src/c.test.js": "test('x', (t) => {\n  t.skip();\n});\n",
             "src/test/java/BTest.java": "@DisabledOnOs(OS.MAC)\n@Test\nvoid x() {}\n",
             "src/test/java/CTest.java": "@Test\nvoid x() { assumeTrue(false); }\n",
+            "src/d.test.js": "test('x', { /* flaky */ skip: true }, () => {});\n",
+            "src/test/groovy/ATest.groovy": "@Test\nvoid x() { run(skip: true) }\n",
         }
         for name, text in cases.items():
             with self.subTest(name=name):
@@ -401,22 +429,43 @@ class MergeCheck(unittest.TestCase):
         low = "---\nid: W-8\nkind: defect\nseverity: low\n---\n"
         self.commit({"docs/roadmap/W-8.md": low})
         self.assert_passes()
-        high = "---\nid: W-9\nkind: defect\n---\nseverity: low\n"
-        for order in ("W-7", "W-9"):
-            with self.subTest(order=order):
-                self.git("checkout", "-q", "-B", "task", "main")
-                self.commit(
-                    {"docs/roadmap/W-8.md": low, f"docs/roadmap/{order}.md": high}
-                )
-                self.assert_waits("the branch adds open work")
+        for high in (
+            "---\nid: W-9\nkind: defect\n---\nseverity: low\n",
+            "---\nid: W-9\nkind: defect\nseverity: low\n",
+            "id: W-9\nkind: defect\nseverity: low\n---\n",
+            low.replace("severity: low", "severity: low\nseverity: high"),
+            low.replace("severity: low", "severity: lower"),
+            low.replace("\n", "\r\n").replace("low", "high"),
+            "\ufeff" + low,
+            '---\nid: W-9\nkind: "defect"\n---\n',
+        ):
+            for name in ("W-7", "W-9"):
+                with self.subTest(high=high, name=name):
+                    self.git("checkout", "-q", "-B", "task", "main")
+                    self.commit(
+                        {"docs/roadmap/W-8.md": low, f"docs/roadmap/{name}.md": high}
+                    )
+                    self.assert_waits("the branch adds open work")
 
     def test_a_review_without_the_regression_line_waits(self):
         """id: R-2026-12-28-26e"""
-        for line in ("", "- plan: proven: a, by b. regression: none.", "- regression:"):
+        for line in (
+            "",
+            "- plan: proven: a, by b. regression: none.",
+            "- regression:",
+            "- [ ] regression: none.",
+        ):
             with self.subTest(line=line):
                 self.git("checkout", "-q", "-B", "task", "main")
                 self.commit(review=f"{PROVEN}\n\n{line}")
-                self.assert_waits("no line 'regression:'")
+                self.assert_waits(
+                    "no line 'regression:'. It is a line of its own, as '- regression: none"
+                )
+
+    def test_a_regression_line_outside_the_review_section_does_not_count(self):
+        """id: R-2026-12-28-26e"""
+        self.commit(plan=f"{PLAN}\n- {REGRESSION}", review=PROVEN)
+        self.assert_waits("no line 'regression:'")
 
     def test_the_regression_line_can_stand_in_a_list(self):
         """id: R-2026-12-28-26e"""
@@ -448,7 +497,9 @@ class MergeCheck(unittest.TestCase):
             with self.subTest(line=line):
                 self.git("checkout", "-q", "-B", "task", "main")
                 self.commit(review=f"{REVIEW}\n\n{line}")
-                self.assert_waits(f"a point of the plan is not proven: {line}")
+                self.assert_waits(
+                    f"a point of the plan is not proven: {line} (a proven point has"
+                )
 
     def close_first_task(self, line, name="H-2026-12-27-first", plan=PLAN):
         """An earlier history file of the branch, closed with this line."""
@@ -505,7 +556,7 @@ class MergeCheck(unittest.TestCase):
         self.commit()
         self.write(
             "docs/history/H-2026-12-29-next.md",
-            f"## Plan\n\n{PLAN}\n\n## Review\n\n- plan: missing: a footer.\n",
+            f"## Plan\n\n{PLAN}\n\n## Review\n\n- plan: missing: a footer.\n\n{REGRESSION}\n",
         )
         self.git("add", "--", "docs/history")
         self.git("commit", "-q", "-m", "next task")

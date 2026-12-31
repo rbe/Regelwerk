@@ -32,7 +32,7 @@ The project sets the command variables of `r-project-setup` above the include. I
 | `CI_BOARD_FILES` | The board files that `ci-scope` counts. A path that ends in `/` is a directory. The default is `BOARD_FILES` of `r-project-setup`, which the pre-push hook also reads |
 | `HELP_LEAD` | The first line of `make help` |
 | `GH_BASE_IMAGE`, `GH_VERSION` | The base image and the release of the GitHub CLI image |
-| `MERGE_HOLD_FILES` | Git pathspecs, separated by spaces. A change of such a file waits for the owner. The default is the workflows and each `*openapi*` file in JSON or YAML. An installed `r-` skill, `.claude/hooks/`, and `.claude/settings.json` always wait. A project with another contract file sets the whole list |
+| `MERGE_HOLD_FILES` | Git pathspecs, separated by spaces. A change of such a file waits for the owner. The default is the workflows and each `*openapi*` file in JSON or YAML. An OpenAPI file whose only change is the value of `info.version` does not wait, also when the project sets the list. An installed `r-` skill, `.claude/hooks/`, and `.claude/settings.json` always wait. A project with another contract file sets the whole list |
 | `MERGE_COVERAGE_MIN` | The percentage of the changed lines that tests must run before an agent merges without the owner. The default is `80` |
 | `MERGE_WITHOUT_CI` | `1` lets `make gates` replace CI for a private repository whose jobs GitHub does not start because of billing. Empty by default |
 | `OWNER`, `NAME` | The GitHub owner and the repository name. `ci-status` passes them as `-R owner/name`, and `pull-request` and `pull-request-merge` put them in the REST route, because the image has no Git |
