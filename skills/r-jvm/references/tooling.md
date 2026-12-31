@@ -21,6 +21,8 @@ If Maven Central answers HTTP 429, run the target with `MAVEN_MIRROR` set to a m
 
 Set the project name in `settings.gradle`. Set the group and the version in `build.gradle`. Gradle names the JAR after them: `make build` writes `build/libs/<name>-<version>.jar`.
 
+`build/libs` also keeps the JARs of earlier versions, so no recipe searches that folder. In a project that ships an image, `make build` also runs the task `distJar`, which copies the JAR of the current version to `build/dist/<name>.jar`. If the build file has no `distJar`, copy the task from `templates/build.gradle` and name the task that packs the JAR, such as `jar`, `bootJar`, or `shadowJar`.
+
 A project that ships an image or a runnable JAR removes the comment marks from the `jar { manifest }` block of `build.gradle` and names its main class. Without it, `java -jar` fails with "no main manifest attribute".
 
 Commit `gradlew`, `gradlew.bat`, and `gradle/wrapper/`.

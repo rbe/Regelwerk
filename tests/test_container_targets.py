@@ -234,6 +234,52 @@ class ContainerTargets(ContainerCase):
         self.assertNotIn("overriding", result.stderr)
 
 
+# Packs the JAR of the current version, as Gradle does, and leaves the other
+# files of build/libs alone. Only the task distJar writes build/dist.
+FAKE_GRADLE = """#!/bin/sh
+mkdir -p build/libs build/dist
+echo current > build/libs/app-0.2.0.jar
+for task in "$@"; do
+    [ "$task" != distJar ] || cp build/libs/app-0.2.0.jar build/dist/app.jar
+done
+"""
+
+
+class GradleJar(unittest.TestCase):
+    """The Gradle JAR block of Makefile.image and the task that it calls."""
+
+    def test_make_build_passes_when_build_libs_keeps_the_jar_of_an_old_version(self):
+        """id: R-2026-12-31-49a"""
+        root = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, root, ignore_errors=True)
+        libs = root / "build" / "libs"
+        libs.mkdir(parents=True)
+        (libs / "app-0.1.0.jar").write_text("old\n", encoding="utf-8")
+        gradle = root / "gradle"
+        gradle.write_text(FAKE_GRADLE, encoding="utf-8")
+        gradle.chmod(0o755)
+        template = ROOT / "skills/r-github-pipeline/templates/Makefile.image"
+        text = template.read_text(encoding="utf-8")
+        block = text.split("\n# Gradle JAR: ")[1].split("\n# End of Gradle JAR.")[0]
+        (root / "Makefile").write_text(
+            f"# {block}\n.PHONY: build\nbuild:\n\t@$(BUILD_CMD)\n", encoding="utf-8"
+        )
+        # THIS_MAKE=true skips image-ci, which needs Podman.
+        settings = ("NAME=app", "GRADLE=./gradle", "THIS_MAKE=true")
+        result = support.run_make(root, "build", *settings, env=support.clean_env())
+        self.assertEqual(result.returncode, 0, result.stderr)
+        jar = root / "build" / "dist" / "app.jar"
+        self.assertEqual(jar.read_text(encoding="utf-8"), "current\n")
+
+    def test_the_build_file_template_lets_gradle_choose_the_jar(self):
+        """id: R-2026-12-31-49a"""
+        template = ROOT / "skills/r-jvm/templates/build.gradle"
+        text = template.read_text(encoding="utf-8")
+        task = text.split("tasks.register('distJar', Sync) {")[1].split("\n}\n")[0]
+        self.assertIn("from tasks.named('jar')", task)
+        self.assertIn("into layout.buildDirectory.dir('dist')", task)
+
+
 class LocalTags(ContainerCase):
     """The local tag of image: local only, never a version or the ghcr name."""
 
