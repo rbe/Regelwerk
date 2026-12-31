@@ -28,7 +28,7 @@ A check of 60 pull requests in ten projects since v0.48.0 showed that agents ask
 
 - Decided: a defect that the change itself caused, or that shows a wrong result, is never low, because the owner allowed only small faults. If wrong: a pull request waits that could merge.
 - Decided: a row without `severity: low` waits, because an old row or a typing error must not pass. If wrong: the agent adds the line.
-- Decided: `rules.md` may grow to 1050 words, because every session must read this rule. The unit test for the word limit of R-76 now holds 1050. If wrong: each session reads about 45 words more.
+- Decided: `rules.md` may grow to 1050 words, because every session must read this rule. The unit test for the word limit of [R-76](../requirements/project-setup.md#r-76) now holds 1050. If wrong: each session reads about 45 words more.
 
 ## Review
 
