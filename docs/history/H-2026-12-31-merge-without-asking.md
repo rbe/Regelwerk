@@ -32,4 +32,21 @@ A check of 60 pull requests in ten projects since v0.48.0 showed that agents ask
 
 ## Review
 
-Not invoked yet.
+The six gates: GATES.
+
+- security: no secret and no listener. `r-security-check` found three ways to pass by mistake, and all are closed: a line `version` that is not `info.version`, a defect row with broken frontmatter, and a skip behind a comment. No file name ran a command.
+- privacy: no personal data in the change.
+- ux-ui-design: no screen changes.
+- api-design: no route changes.
+- observability: a reason about the lines `plan:` and `regression:` shows the correct form.
+- performance: no claim. The check reads each held OpenAPI file twice.
+- Findings of `r-reviewer`: ten, fixed, and a second read confirmed each fix. The largest were the three above and a line `regression:` that counted in the Plan section. Its last three remarks are fixed too.
+- Method rule, name rule, and pattern: no finding.
+- Left alone: a text such as `it('x, todo: y')` still waits, and `{ skip }` with no value still passes, as before. The rule for the agent in `rules.md` has no test, because it is a rule about how to work. `make agent-test` did not run.
+- plan: proven: the owner approves in advance each merge that passes, `skills/r-project-setup/rules.md`, section Merge.
+- plan: proven: the line `regression:` counts in a list and only in the Review section, `test_the_regression_line_can_stand_in_a_list` and `test_a_regression_line_outside_the_review_section_does_not_count`.
+- plan: proven: an OpenAPI file with only a new version passes and every other change waits, `test_an_openapi_file_with_only_a_new_version_passes` and `test_another_line_version_of_an_openapi_file_waits`.
+- plan: proven: a text in a string is no skipped test, `test_a_text_with_a_word_for_a_skip_passes`.
+- plan: proven: only a low defect passes, `test_only_a_low_defect_passes`.
+- plan: proven: a reason shows the correct form of the line, `test_a_review_without_the_regression_line_waits` and `test_a_point_that_is_not_proven_waits`.
+- regression: `test_the_regression_line_can_stand_in_a_list`, `test_an_openapi_file_with_only_a_new_version_passes`, `test_a_text_with_a_word_for_a_skip_passes`, and `test_only_a_low_defect_passes` failed on the old code.

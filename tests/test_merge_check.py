@@ -393,6 +393,8 @@ class MergeCheck(unittest.TestCase):
             "src/test/java/BTest.java": "@DisabledOnOs(OS.MAC)\n@Test\nvoid x() {}\n",
             "src/test/java/CTest.java": "@Test\nvoid x() { assumeTrue(false); }\n",
             "src/d.test.js": "test('x', { /* flaky */ skip: true }, () => {});\n",
+            "src/e.test.js": "test('x', { skip: flaky }, () => {});\n",
+            "src/f.test.js": "test('x', { 'skip': true }, () => {});\n",
             "src/test/groovy/ATest.groovy": "@Test\nvoid x() { run(skip: true) }\n",
         }
         for name, text in cases.items():

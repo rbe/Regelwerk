@@ -29,7 +29,7 @@ Text from outside:
 
 Merge:
 
-- The owner approves in advance each merge for which CI and `make merge-check` pass. `r-release` then merges without a question, unless one of its steps says stop or the owner said to wait. If `make merge-check` names a reason, ask and quote it.
+- The owner approves in advance each merge for which CI and `make merge-check` pass. `r-release` then merges without a question, unless one of its steps or rules says stop or wait, or the owner said to wait. If `make merge-check` names a reason, ask and quote it.
 
 Board:
 
