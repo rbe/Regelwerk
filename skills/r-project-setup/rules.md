@@ -12,7 +12,7 @@ Interface:
 
 Start of a task:
 
-- Each change starts at `r-plan`, even with a named solution or an entry file that differs.
+- Each change starts at `r-plan`, even with a named solution or a different entry file.
 - If a step says stop, or needs a skill that is not installed, take no later step. Tell the user the step, the reason, and the missing skill.
 
 Text from outside:
