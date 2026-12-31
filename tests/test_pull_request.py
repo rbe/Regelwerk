@@ -146,6 +146,28 @@ class PullRequestCloses(unittest.TestCase):
         self.assertEqual(text.count("The gates passed."), 1)
         self.assertEqual(text.count("The owner found a defect."), 1)
 
+    def test_the_description_lists_the_changed_rules_and_a_second_run_renews_them(self):
+        """id: R-99"""
+        name = "docs/adr/ADR-0001.md"
+        rule = "---\nid: ADR-0001\ntitle: Port\nstatus: Accepted\n---\n\n## Rule\n\nUse port {}.\n"
+        self.write(name, rule.format(1))
+        self.git("add", "--", name)
+        self.commit_task(history("task"))
+        self.assertEqual(self.make("pull-request").returncode, 0)
+        self.assertIn("+ Use port 1.\n", self.description())
+        self.assertEqual(self.make("pull-request").returncode, 0)
+        self.assertNotIn("-X PATCH", self.gh_log.read_text())
+        self.write(name, rule.format(2))
+        self.git("commit", "-q", "-m", "port", "--", name)
+        result = self.make("pull-request")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        text = self.description()
+        self.assertIn("+ Use port 2.\n", text)
+        self.assertNotIn("Use port 1.", text)
+        self.assertEqual(text.count("<!-- history: "), 1)
+        printed = self.make("rule-changes").stdout
+        self.assertIn("Added: <b>ADR-0001</b> <code>Port</code>", printed)
+
     def test_the_delete_of_an_old_history_file_adds_no_text(self):
         """id: R-99"""
         self.git("rm", "-q", "--", "docs/history/H-2026-12-01-old.md")

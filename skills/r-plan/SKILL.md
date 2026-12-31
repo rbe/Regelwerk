@@ -39,6 +39,8 @@ The general rules in `CLAUDE.md` apply.
    A storage format, a protocol, and the interface of a library are expensive to reverse, so each is an ADR. The project is a library when the entry file says it ships as a library package.
    For a library interface, the ADR is the public names and their signatures. What a function does is requirement rows.
    A choice that need not hold is not recorded.
+   If the slice changes or removes an ADR or a requirement row in force, the owner decides that. The request can already ask for it. If not, show the old and the new rule, and ask.
+   Write `- rule change: <ids>: "<the words of the owner>", <date>.` as the history file rules of `r-record` say.
 7. If the Makefile is missing, or if the slice adds or overrides a target, invoke `r-project-setup`.
 8. If the slice needs a language and no `language` row of `docs/skill-index.toon` matches the files, stop. The index lists only installed skills.
 9. If the owner asked for the change, or chooses to implement now: create the branch of the slice with `git checkout -b <slug>` and ask `r-record` for a history file.
@@ -57,7 +59,7 @@ The general rules in `CLAUDE.md` apply.
 <mode name="size">
 <steps>
 1. Estimate the finished change without the files under `docs/`. If you are not sure, take the larger size.
-2. Small: at most 3 files, and at most 50 added and removed lines together. A change is never small when it touches a listener, a secret, personal data, an input, or a command that the program runs. The same holds for a check of who may do something, a public interface, a storage format, a workflow, a hook, and a dependency.
+2. Small: at most 3 files, and at most 50 added and removed lines together. A change is never small when it touches a listener, a secret, personal data, an input, or a command that the program runs. The same holds for a check of who may do something, a public interface, a storage format, a workflow, a hook, and a dependency. It also holds for a change of what a rule in force says.
 3. Large: a choice that is expensive to reverse, as step 6 names it, a deletion or a conversion of stored data, a new part of the system, or more than 20 files.
 4. Normal: every other change.
 </steps>

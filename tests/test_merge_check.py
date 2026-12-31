@@ -231,6 +231,60 @@ class MergeCheck(unittest.TestCase):
         self.git("commit", "-q", "-m", "start")
         self.git("checkout", "-q", "-B", "task", "main")
 
+    def test_a_changed_rule_in_force_waits_for_the_answer_of_the_owner(self):
+        """id: R-2026-12-31-avh"""
+        name = "docs/adr/ADR-0001.md"
+        rule = "---\nid: ADR-0001\ntitle: Port\nstatus: Accepted\n---\n\n## Rule\n\nUse port {}.\n"
+        self.start_from({name: rule.format(1)})
+        changed = {name: rule.format(2)}
+        answer = '- rule change: {}: "{}", 2026-12-31.'
+        for line, passes in (
+            ("", False),
+            (answer.format("ADR-0001", ""), False),
+            (answer.format("ADR-0001", "<words>"), False),
+            (answer.format("ADR-0002", "Take port 2"), False),
+            ("- rule change: ADR-0001: the owner agreed.", False),
+            (answer.format("ADR-0001", "Take port 2"), True),
+            (answer.format("[ADR-0001](../adr/ADR-0001.md)", "Take port 2"), True),
+            (answer.format("R-2, ADR-0001", "Take port 2"), True),
+        ):
+            with self.subTest(line=line):
+                self.git("checkout", "-q", "-B", "task", "main")
+                self.commit(changed, plan=f"{PLAN}\n{line}")
+                if passes:
+                    self.assert_passes()
+                else:
+                    self.assert_waits("owner about them: ADR-0001.")
+
+    def test_a_line_same_rule_covers_a_changed_text_and_no_removed_rule(self):
+        """id: R-2026-12-31-avh"""
+        name = "docs/adr/ADR-0001.md"
+        rule = "---\nid: ADR-0001\ntitle: Port\nstatus: {}\n---\n\n## Rule\n\nUse port {}.\n"
+        self.start_from({name: rule.format("Accepted", 1)})
+        review = f"{REVIEW}\n- same rule: ADR-0001: only the name differs."
+        self.commit({name: rule.format("Accepted", "one")}, review=review)
+        self.assert_passes()
+        self.git("checkout", "-q", "-B", "task", "main")
+        self.commit({name: rule.format("Superseded", 1)}, review=review)
+        self.assert_waits("ADR-0001 (no longer in force)")
+
+    def test_the_answer_can_name_the_adr_that_supersedes_the_old_one(self):
+        """id: R-2026-12-31-avh"""
+        rule = "---\nid: {}\ntitle: Port\nstatus: {}\nsupersedes: [{}]\n---\n\n## Rule\n\nUse {}.\n"
+        self.start_from(
+            {"docs/adr/ADR-0001.md": rule.format("ADR-0001", "Accepted", "", "A")}
+        )
+        self.commit(
+            {
+                "docs/adr/ADR-0001.md": rule.format("ADR-0001", "Superseded", "", "A"),
+                "docs/adr/ADR-0002.md": rule.format(
+                    "ADR-0002", "Accepted", "ADR-0001", "B"
+                ),
+            },
+            plan=f'{PLAN}\n- rule change: ADR-0002: "Use B from now on", 2026-12-31.',
+        )
+        self.assert_passes()
+
     def test_a_change_of_what_a_gate_checks_waits(self):
         """id: R-2026-12-28-26e"""
         names = (
