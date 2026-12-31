@@ -145,7 +145,7 @@ The communication contract in `rules.md` holds only what this collection adds. T
 
 An output style reaches the main session only, not a subagent.
 
-The marketplace `rbe/system-prompt` has two optional plugins. `clear-and-careful` asks you before a command deletes or sends something. Since version 14.5.1, it no longer applies the prompt. `write-prompt` checks a prompt that you write by hand.
+The marketplace `rbe/system-prompt` has two optional plugins. `clear-and-careful` asks you before a command deletes or sends something. Since version 14.5.1, it no longer applies the prompt. `write-prompt` holds the command `/request`. It checks a request for its goal, its material, and a check of the result, asks for the missing parts, and then does the task.
 
 ## Update
 
