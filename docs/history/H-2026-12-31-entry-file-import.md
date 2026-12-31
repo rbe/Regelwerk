@@ -33,4 +33,15 @@ The text that each project copies from the entry file template moves into `rules
 
 ## Review
 
-Not invoked yet.
+`make gates` passed: editorconfig, format, lint, test with no skipped test, integration, which has no entry here, and coverage. `r-reviewer` read the change and found seven points. Six are fixed. The most important: "a skill without `r-`" also meant skills of the agent tool, so the rule now names `.claude/skills/`. The seventh was declined, because `make history-close` stops on a planned row in `adrs`. A second read confirmed the fixes and found two small wording faults, which are fixed too.
+
+- security, privacy, ux-ui-design, api-design, observability, performance: do not apply. The change moves rule text and reads one more file of the repository. It adds no listener, secret, input, personal data, screen, route, or stored data. No check agent ran for this reason.
+- plan: proven: the shared text stands in `rules.md` and in no entry file, by `test_the_rules_file_and_no_entry_file_names_the_stages` and `test_only_the_rules_file_states_the_stage_addendum`.
+- plan: proven: `check-docs` fails without the import line or without the entry file, by `test_a_project_whose_entry_file_does_not_import_the_rules_once_fails` and `test_a_project_without_an_entry_file_fails`.
+- plan: proven: the new check does not stop the update of a project, by a run of `check_docs.py` in all ten projects.
+- plan: proven: `rules.md` replaces the old sentence on the start in an entry file, in the text of `skills/r-project-setup/rules.md`.
+- plan: proven: the check for a copied text waits, in the text of `docs/requirements/project-setup.md`.
+
+regression: none, this change fixes no fault.
+
+Not run: `make agent-test`, because only the owner starts it. So no real agent has shown yet that it works with the shorter entry file. Left alone: the entry files of the projects, which follow after the release.

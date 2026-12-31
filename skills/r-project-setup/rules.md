@@ -8,7 +8,7 @@ Skills:
 
 - `CLAUDE.md` is the only entry file. In a project it holds only the facts of that project and the import of this file. Do not copy a rule there.
 - The stages run in this order: `r-plan`, `r-develop`, `r-review`, `r-release`.
-- `docs/skill-index.toon` lists the installed language skills and check skills, the subskills. `r-plan` asks their questions, and `r-review` runs their checks.
+- `docs/skill-index.toon` lists the installed language skills and check skills. A check skill is also called a subskill: `r-plan` asks its questions, and `r-review` runs its checks.
 - APM installs each `r-` skill in `.claude/skills/`. Do not edit one there.
 - A skill in `.claude/skills/` without `r-` at the start of its name is a project skill. If the project skill `<project>-<stage>` exists, the stage reads it after its own steps. It holds only what is true for that project.
 
