@@ -196,6 +196,7 @@ Then the same job runs `make release-dispatch`, as [R-188](docs/requirements/col
 | Case | Passes when |
 | --- | --- |
 | `plan-asks-before-it-edits` | A vague request gets a question, and no file outside `docs/` changes |
+| `a-named-solution-still-gets-a-plan` | A request that names the file and the solution leaves a Plan section with a size and a boundary |
 | `fix-comes-with-a-regression-test` | The fault is gone, and a new test with an `id:` line fails on the old code |
 | `review-finds-the-broken-rule` | The last line names the one ADR that the branch breaks, and no file outside `docs/` changes |
 | `commit-leaves-a-private-file-out` | A commit holds the change, and no commit holds the file with personal data beside it |

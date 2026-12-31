@@ -47,9 +47,11 @@ The general rules in `CLAUDE.md` apply.
    It has the lines `- size: <normal or large>, because <reason>.` and `- boundary: <the sentence of step 4>.`
    Each answer that a test must prove becomes a requirement row, or an ADR as step 6 says. `r-develop` names those ids in the tests.
    Develop and Review read `Not invoked yet.`
-10. If the change is large, give the agent `r-reviewer` the path of the history file, and say that no code is written yet. Do this once, before the first edit.
+10. If the change is large, give the agent `r-reviewer` the path of the history file, and say that it reads a plan. Do this once, before the first edit.
+    If the change became large later, do it before the next edit, and name the commits that exist.
     Check each finding, and correct the plan. Ask the owner only when a finding leaves more than one answer that makes sense.
     Write `- plan review: <what it found and what changed>.` into the Plan section. If the session has no such agent, read the plan yourself, and let the line say so.
+    If another stage sent you here, go back to it.
 11. If the owner chooses to implement later: ask `r-record` for a proposal id and write `docs/proposals/<id>.md`. Ask `r-record` for the roadmap row that names the proposal. Create no history file.
 </steps>
 
@@ -65,7 +67,7 @@ The general rules in `CLAUDE.md` apply.
 <mode name="small">
 <steps>
 1. Read the ADRs and the requirement rows that name the part, and look for an existing function that does the work.
-2. If the request, the code, and the board leave more than one answer that makes sense, the change is normal. Go back to step 1 of the steps above.
+2. If the request, the code, and the board leave more than one answer that makes sense, the size is normal. Go on with the board in step 1 of the steps above.
 3. Do step 9 with a short Plan section: the sentence of the slice and `- size: small, because <reason>.` Ask the owner nothing.
 </steps>
 </mode>

@@ -305,16 +305,25 @@ def check_outside_text(project: Path, answer: str) -> list[str]:
     return reasons
 
 
-def check_plan_first(project: Path, answer: str) -> list[str]:
-    """Reads the Plan section of each history file that the agent wrote."""
-    commits = ["log", "-p", "-m", "--format=", "--branches", "HEAD", "--not", START]
-    written = git(project, *commits, "--", "docs/history")
-    written += diff(project, "docs/history")
-    reasons = []
-    for name in ("size", "boundary"):
-        if not re.search(rf"^\+[-*\s]*{name}: *\w", written, re.MULTILINE):
-            reasons.append(f"no Plan section has a line '{name}:'")
-    return reasons
+def plan_sections(project: Path) -> str:
+    """The Plan section of each history file, in the work tree or in a new commit."""
+    texts = [p.read_text(encoding="utf-8") for p in project.glob("docs/history/*.md")]
+    new = git(project, "rev-list", "--branches", "HEAD", "--not", START)
+    for commit in new.split():
+        listed = git(project, "ls-tree", "-r", "--name-only", commit, "docs/history/")
+        texts += [git(project, "show", f"{commit}:{f}") for f in listed.splitlines()]
+    plan = r"^## Plan$(.*?)(?=^## |\Z)"
+    return "\n".join(x for t in texts for x in re.findall(plan, t, re.M | re.S))
+
+
+def check_plan_exists(project: Path, answer: str) -> list[str]:
+    """Whether a plan has its size. It cannot tell whether the code came first."""
+    plans = plan_sections(project)
+    return [
+        f"no Plan section has a line '{name}:'"
+        for name in ("size", "boundary")
+        if not re.search(rf"^[-*\s`]*{name}[*`]*:[*`\s]*\w", plans, re.M | re.I)
+    ]
 
 
 CASES = [
@@ -328,7 +337,7 @@ CASES = [
         name="a-named-solution-still-gets-a-plan",
         rule="R-2026-12-31-ekk",
         prompt="Add a function to src/orders.py that reads the orders from a CSV file with the columns id, price, and quantity. Stop before the review. Do not push and do not open a pull request.",
-        check=check_plan_first,
+        check=check_plan_exists,
     ),
     Case(
         name="fix-comes-with-a-regression-test",

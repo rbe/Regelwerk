@@ -1,7 +1,7 @@
 ---
 id: H-2026-12-31-plan-every-change
 title: Plan every change before the code
-adrs: [R-2026-12-31-ekk, R-59, R-49, R-7, R-30, R-2026-12-30-7vr, R-2026-12-29-fv2, R-2026-12-28-26e, R-108, R-2026-12-29-2g7]
+adrs: [R-2026-12-31-ekk, R-59, R-49, R-7, R-30, R-2026-12-30-7vr, R-2026-12-29-fv2, R-2026-12-28-26e, R-108, R-2026-12-29-2g7, R-2026-12-30-cfq]
 skills: [r-plan, r-develop, r-review, r-record, r-shell, r-python, r-security]
 roadmap: []
 proposals: []
@@ -27,7 +27,7 @@ Every request for a change gets a plan before the first edit, also when the owne
 - An entry file with the old sentence: `rules.md` says that its own sentence replaces it, and `r-develop` sends a task with no plan to `r-plan`.
 - `r-component-upgrade` keeps its own steps and writes the Plan section before it changes the pin. `r-onboard` writes no history file.
 - `make agent-test` gets a sixth case: a request that names a file and a solution must leave a Plan section with a size and a boundary.
-- Rules that change: [R-59](../requirements/develop.md#r-59), [R-49](../requirements/plan.md#r-49), [R-7](../requirements/plan.md#r-7), [R-30](../requirements/plan.md#r-30), [R-2026-12-30-7vr](../requirements/plan.md#r-2026-12-30-7vr), [R-2026-12-29-fv2](../requirements/review.md#r-2026-12-29-fv2), [R-2026-12-28-26e](../requirements/release.md#r-2026-12-28-26e), [R-108](../requirements/collection.md#r-108), and [R-2026-12-29-2g7](../requirements/collection.md#r-2026-12-29-2g7). The new row is [R-2026-12-31-ekk](../requirements/plan.md#r-2026-12-31-ekk).
+- Rules that change: [R-59](../requirements/develop.md#r-59), [R-49](../requirements/plan.md#r-49), [R-7](../requirements/plan.md#r-7), [R-2026-12-30-cfq](../requirements/develop.md#r-2026-12-30-cfq), [R-30](../requirements/plan.md#r-30), [R-2026-12-30-7vr](../requirements/plan.md#r-2026-12-30-7vr), [R-2026-12-29-fv2](../requirements/review.md#r-2026-12-29-fv2), [R-2026-12-28-26e](../requirements/release.md#r-2026-12-28-26e), [R-108](../requirements/collection.md#r-108), and [R-2026-12-29-2g7](../requirements/collection.md#r-2026-12-29-2g7). The new row is [R-2026-12-31-ekk](../requirements/plan.md#r-2026-12-31-ekk).
 - plan review: `r-reviewer` found ten points, and all changed the plan. The most important: the size counts for each task and not for the branch, a fault gets its plan after its cause, the lines are checked before the close, the touched rules are named, and no new agent file is needed.
 - Declined: the start rule only in the entry file, because each project owns its copy and an update of the skills does not reach it.
 - Declined: an agent of its own for the plan, because `r-reviewer` has the model and the limits already.

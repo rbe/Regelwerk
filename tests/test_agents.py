@@ -81,8 +81,8 @@ class AgentFilesTest(unittest.TestCase):
         """id: R-2026-12-31-ekk"""
         reviewer = (AGENTS / "r-reviewer.agent.md").read_text(encoding="utf-8")
         plan = (ROOT / "skills/r-plan/SKILL.md").read_text(encoding="utf-8")
-        self.assertIn("If the brief says that no code is written yet", reviewer)
-        self.assertIn("say that no code is written yet", plan)
+        self.assertIn("If the brief says that you read a plan", reviewer)
+        self.assertIn("say that it reads a plan", plan)
 
     def test_no_skill_folder_holds_an_agent_file(self):
         """id: R-52"""

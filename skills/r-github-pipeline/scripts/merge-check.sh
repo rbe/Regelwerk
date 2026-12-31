@@ -233,30 +233,32 @@ section() {
 
 # Prints the text of the first line "- NAME: text" of stdin.
 line_named() {
-  sed -nE "s/^[[:space:]]*([-*+]|[0-9]+[.)])?[[:space:]]*[*_\`]*$1[*_\`]*:[*_\`]*[[:space:]]*([^[:space:]].*)/\2/p" | head -n 1
+  sed -nE "s/^[[:space:]]*([-*+]|[0-9]+[.)])?[[:space:]]*[*_\`]*$1[*_\`]*:[*_\`[:space:]]*([^*_\`[:space:]].*)/\2/p" | head -n 1
 }
 
-# Prints the commit that the newest task starts from: the last close before
-# it, so an earlier task of the branch does not count. After a merge of the
-# default branch into the branch, that diff holds the work of others too, so
-# the whole branch counts.
-task_start() {
-  newest_close=${1%%[:^]*}
+# Counts the files and the lines that a task changed outside docs/. $1 is its
+# history text. The task ends at its close, and the newest one at HEAD. It
+# starts at the close before it. Without one, or after a merge of the default
+# branch, it starts where the branch starts, so it can only count too much.
+task_size() {
+  commit=${1%%[:^]*}
+  end=$commit
+  if [ "$commit" = "$newest_commit" ]; then end=HEAD; fi
   closed=$(closed_history)
-  start=$(printf '%s\n' "$closed" | without "^$newest_close" | head -n 1)
-  start=${start%%^*}
-  if [ -n "$start" ] && git merge-base --is-ancestor "$base" "$start"; then
-    printf '%s\n' "$start"
-  else
-    printf '%s\n' "$base"
+  start=$(printf '%s\n' "$closed" | awk -v commit="$commit" '
+    BEGIN { seen = (commit == "HEAD") }
+    index($0, commit) == 1 { seen = 1; next }
+    seen { sub(/\^:.*/, ""); print; exit }')
+  if [ -z "$start" ] || ! git merge-base --is-ancestor "$base" "$start"; then
+    start=$(git merge-base "$base" "$end")
   fi
+  counts=$(git_plain diff -M --numstat "$start" "$end" -- . ':!docs/')
+  printf '%s\n' "$counts" | awk 'NF { files++; lines += $1 + $2 } END { print files + 0, lines + 0 }'
 }
 
 # Compares the finished task with the size in its plan.
 check_size() {
-  start=$(task_start "$2")
-  counts=$(git_plain diff --no-renames --numstat "$start" HEAD -- . ':!docs/')
-  counts=$(printf '%s\n' "$counts" | awk 'NF { files++; lines += $1 + $2 } END { print files + 0, lines + 0 }')
+  counts=$(task_size "$2")
   files=${counts% *}
   lines=${counts#* }
   case "$1" in
@@ -271,9 +273,9 @@ check_size() {
 check_plan_section() {
   text=$(git show "$1")
   plan=$(printf '%s\n' "$text" | section Plan)
-  size=$(printf '%s\n' "$plan" | line_named size)
-  boundary=$(printf '%s\n' "$plan" | line_named boundary)
-  review=$(printf '%s\n' "$plan" | line_named 'plan review')
+  size=$(printf '%s\n' "$plan" | line_named '[Ss]ize' | tr '[:upper:]' '[:lower:]')
+  boundary=$(printf '%s\n' "$plan" | line_named '[Bb]oundary')
+  review=$(printf '%s\n' "$plan" | line_named '[Pp]lan review')
   case "${size%%[!a-z]*}" in
     small | normal | large) ;;
     *)
@@ -320,7 +322,9 @@ check_review() {
   if [ -z "$newest" ]; then
     wait_for_owner "the branch has no history file, so no plan."
   else
-    for source in $newest; do check_plan_section "$source"; done
+    newest_commit=${newest%%[:^]*}
+    all=$(printf '%s\n' "$newest" | only '^HEAD:'; closed_history)
+    for source in $all; do check_plan_section "$source"; done
     check_plan
   fi
   defects=$(git diff --no-renames --diff-filter=A --unified=0 "$base" HEAD -- docs/roadmap/)

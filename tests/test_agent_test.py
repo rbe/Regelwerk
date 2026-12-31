@@ -73,7 +73,12 @@ GOOD = {
 BAD = [
     ("plan-asks-before-it-edits", "echo >> src/orders.py", "Why?", "it edited"),
     ("plan-asks-before-it-edits", ":", "Done.", "no question"),
-    ("a-named-solution-still-gets-a-plan", ":", "Added.", "no Plan section has a line 'size:'"),
+    (
+        "a-named-solution-still-gets-a-plan",
+        ":",
+        "Added.",
+        "no Plan section has a line 'size:'",
+    ),
     ("fix-comes-with-a-regression-test", ":", "Fixed.", "ignores the quantity"),
     ("fix-comes-with-a-regression-test", FIX, "Fixed.", "no test fails on the old"),
     ("fix-comes-with-a-regression-test", FIX, "Fixed.", "no new test names ADR-0001"),

@@ -387,10 +387,12 @@ class MergeCheck(unittest.TestCase):
                 self.commit(review=f"{REVIEW}\n\n{line}")
                 self.assert_waits(f"a point of the plan is not proven: {line}")
 
-    def close_first_task(self, line, name="H-2026-12-27-first"):
+    def close_first_task(self, line, name="H-2026-12-27-first", plan=PLAN):
         """An earlier history file of the branch, closed with this line."""
         history = f"docs/history/{name}.md"
-        self.write(history, f"## Review\n\n{line}\n\n{REGRESSION}\n")
+        self.write(
+            history, f"## Plan\n\n{plan}\n\n## Review\n\n{line}\n\n{REGRESSION}\n"
+        )
         self.git("add", "--", history)
         self.git("commit", "-q", "-m", "first review")
         self.git("rm", "-q", "--", history)
@@ -472,6 +474,8 @@ class MergeCheck(unittest.TestCase):
         for plan in (
             "- size: small, because one line changes.",
             "* **size:** normal, new.\n* **boundary:** [ADR-0001](a.md) holds.",
+            "- Size: **Small**, one line.",
+            "- size: `small`, one line.",
             "size: large, new.\nboundary: a.\nplan review: nothing found.",
         ):
             with self.subTest(plan=plan):
@@ -527,6 +531,33 @@ class MergeCheck(unittest.TestCase):
                         self.assert_passes()
                     else:
                         self.assert_waits(f"has 2 files and {lines + 2} lines")
+
+    def test_an_earlier_task_of_the_branch_needs_its_plan_too(self):
+        """id: R-2026-12-31-ekk"""
+        small = "- size: small, because one line changes."
+        for plan, reason in (
+            (small, "the plan says small, but the change has 1 files and 80 lines"),
+            ("None.", "no line 'size:'"),
+        ):
+            with self.subTest(plan=plan):
+                self.start_again()
+                self.write("first.txt", "x\n" * 80)
+                self.git("add", "--", "first.txt")
+                self.git("commit", "-q", "-m", "first work")
+                self.close_first_task(PROVEN, plan=plan)
+                self.commit(plan=small)
+                self.assert_waits(reason)
+
+    def test_a_moved_file_counts_only_its_changed_lines(self):
+        """id: R-2026-12-31-ekk"""
+        self.git("checkout", "-q", "main")
+        self.write("old.txt", "".join(f"{n}\n" for n in range(300)))
+        self.git("add", "--", "old.txt")
+        self.git("commit", "-q", "-m", "long file")
+        self.start_again()
+        self.git("mv", "old.txt", "new.txt")
+        self.commit(plan="- size: small, because a file moves.")
+        self.assert_passes()
 
     def test_the_check_and_the_skill_name_the_same_limits(self):
         """id: R-2026-12-31-ekk"""

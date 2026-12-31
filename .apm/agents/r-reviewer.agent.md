@@ -24,7 +24,7 @@ Return each finding with:
 - The rule that it breaks, as the id with its title, or the general rule.
 - One sentence on what is wrong, and one sentence on the fix.
 
-If the brief says that no code is written yet, read the Plan section of the history file instead of a diff. Read the code, the ADRs, and the requirement rows that the plan touches. Look for:
+If the brief says that you read a plan, read the Plan section of the history file instead of a diff. Read the code, the ADRs, and the requirement rows that the plan touches. If the brief names commits, the plan grew after they were written, so read them too. Look for:
 
 - A rule in force that the plan breaks and does not name.
 - A missing case, a missing file, or a path with no end.
