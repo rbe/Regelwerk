@@ -3,30 +3,31 @@
 # base, by their ids. make rule-changes, make pull-request, and
 # make merge-check run it. It reads Git and changes nothing.
 #
-#   rule-changes.sh BASE list [LIMIT]
+#   rule-changes.sh BASE list
 #   rule-changes.sh BASE held
 #   rule-changes.sh BASE body FILE
 #
 # list prints each added, changed, or removed rule as Markdown, with the old
-# and the new sentences. After LIMIT bytes of these texts it prints only the
-# titles. held prints each rule in force that lost a sentence, its status, or
-# its place: the reason (text or gone), the id, and the ids of the ADRs that
-# supersede it. body prints the description FILE of a pull request with the
+# and the new sentences. held prints each rule in force that lost a sentence,
+# its title, or its status, or that is gone: the reason (text or gone), the
+# id, and the ids of the ADRs that supersede it. body prints the description FILE of a pull request with the
 # current list in it.
 #
-# Links, emphasis, line breaks, numbers of list items, and the order of the
-# sentences do not count. The sections Why and Context of an ADR are listed,
-# and they do not hold.
+# Links, bold text, line breaks, numbers of list items, HTML comments, and the
+# order of the sentences in one section do not count. A sentence that moves to
+# another heading or below another list introduction is a change. The sections
+# Why, Context, and Alternatives of an ADR are listed, and they do not hold.
 set -euf
 base=$1
 # GitHub refuses a description of more than 65536 characters.
 body_limit=60000
-list_limit=30000
+text_limit=30000
+title_limit=10000
 
 # Prints each line of the rule files of a commit as FILE, a tab, and LINE.
 rule_lines() {
   status=0
-  lines=$(git -c core.quotePath=false grep --text --no-color --no-line-number --no-column -e '' "$1" -- 'docs/adr/*.md' 'docs/requirements/*.md') || status=$?
+  lines=$(git -c core.quotePath=false grep --text --no-color --no-line-number --no-column -e '' "$1" -- ':(glob)docs/adr/*.md' ':(glob)docs/requirements/*.md') || status=$?
   if [ "$status" -gt 1 ]; then return "$status"; fi
   printf '%s\n' "$lines" | REVISION="$1:" awk '
     index($0, ENVIRON["REVISION"]) == 1 {
@@ -38,7 +39,8 @@ rule_lines() {
 
 # Reads the output of rule_lines and prints tab-separated records:
 #   SIDE H ID STATUS TITLE FILE SUPERSEDED-IDS
-#   SIDE S ID PART SENTENCE   (PART is rule or reason)
+#   SIDE S ID PART PLACE SENTENCE   (PART is rule or reason)
+# PLACE is the headings and the list introduction above the sentence.
 rule_records() {
   awk -F '\t' -v side="$1" '
     function trim(text) { gsub(/[ \t\r]+/, " ", text); sub(/^ /, "", text); sub(/ $/, "", text); return text }
@@ -52,6 +54,20 @@ rule_records() {
       }
       return trim(text)
     }
+    # Drops HTML comments. A "<!--" in a code span is a text and no comment.
+    function without_comments(text,   kept, at) {
+      kept = ""
+      while (text != "") {
+        at = index(text, comment ? "-->" : "<!--")
+        if (at == 0) { if (!comment) kept = kept text; break }
+        if (comment) { comment = 0; text = substr(text, at + 3); continue }
+        kept = kept substr(text, 1, at - 1)
+        if (at > 1 && substr(text, at - 1, 1) == "`") { kept = kept "<!--"; text = substr(text, at + 4) }
+        else { comment = 1; text = substr(text, at + 4) }
+      }
+      return kept
+    }
+    function place() { return heading (subheading == "" ? "" : " / " subheading) (in_list && intro != "" ? " / " intro : "") }
     function head() {
       print side, "H", id, status, title, file, superseded
     }
@@ -59,9 +75,15 @@ rule_records() {
       text = without_links(text)
       gsub(/[.] /, ".\001", text)
       count = split(text, parts, "\001")
-      for (i = 1; i <= count; i++) if (parts[i] != "") print side, "S", id, part, parts[i]
+      for (i = 1; i <= count; i++) if (parts[i] != "") print side, "S", id, part, place(), parts[i]
     }
-    function finish() { if (paragraph != "") sentences(paragraph); paragraph = "" }
+    function finish() {
+      if (paragraph != "") {
+        sentences(paragraph)
+        if (!in_list) intro = (paragraph ~ /:[ \t]*$/) ? without_links(paragraph) : ""
+      }
+      paragraph = ""
+    }
     function row(line,   cells, count, i, text) {
       gsub(/\\[|]/, "\002", line)
       sub(/^[ \t]*[|]/, "", line)
@@ -84,29 +106,34 @@ rule_records() {
     # Reads one line of the body of an ADR. The first heading repeats the title.
     function body_line(line) {
       if (line ~ /^[ \t]*(```|~~~)/) { finish(); fence = !fence; return }
-      if (fence) { finish(); if (trim(line) != "") print side, "S", id, part, trim(line); return }
+      if (fence) { finish(); if (trim(line) != "") print side, "S", id, part, place(), trim(line); return }
       if (line ~ /^# /) { finish(); return }
       if (line ~ /^##/) {
         finish()
-        if (line ~ /^## /) part = (line ~ /^## (Why|Context)[ \t]*$/) ? "reason" : "rule"
-        if (part == "rule") sentences(line)
+        in_list = 0; intro = ""
+        if (line ~ /^## /) {
+          part = (line ~ /^## (Why|Context|Alternatives.*)[ \t]*$/) ? "reason" : "rule"
+          heading = without_links(substr(line, 4)); subheading = ""
+        } else subheading = without_links(line)
         return
       }
       if (line ~ /^[ \t]*$/) { finish(); return }
       if (line ~ /^[ \t]*[|]/) { finish(); if (line !~ /^[-|: \t]+$/) sentences(line); return }
-      if (line ~ /^[ \t]*([-*+]|[0-9]+[.)])[ \t]/) { finish(); sub(/^[ \t]*([-*+]|[0-9]+[.)])[ \t]+/, "", line) }
+      if (paragraph == "" && line !~ /^[ \t]/) in_list = 0
+      if (line ~ /^[ \t]*([-*+]|[0-9]+[.)])[ \t]/) { finish(); in_list = 1; sub(/^[ \t]*([-*+]|[0-9]+[.)])[ \t]+/, "", line) }
       paragraph = paragraph (paragraph == "" ? "" : " ") line
     }
     BEGIN { OFS = "\t" }
     { file = $1; line = substr($0, length(file) + 2); sub(/\r$/, "", line) }
     file != last {
       finish()
-      last = file; number = 0; front = fence = status_at = 0
+      last = file; number = 0; front = fence = status_at = comment = in_list = 0
+      heading = subheading = intro = ""
       id = status = title = superseded = ""; part = "rule"
     }
     { number++ }
     file ~ /(^|\/)template[.]md$/ { next }
-    file ~ /^docs\/requirements\// { if (line ~ /^[ \t]*[|]/) row(line); next }
+    file ~ /^docs\/requirements\// { line = without_comments(line); if (line ~ /^[ \t]*[|]/) row(line); next }
     number == 1 && line == "---" { front = 1; next }
     front && line == "---" { front = 0; if (id != "") head(); next }
     front {
@@ -118,36 +145,42 @@ rule_records() {
       next
     }
     id == "" { next }
-    { body_line(line) }
+    { if (!fence) line = without_comments(line); body_line(line) }
     END { finish() }'
 }
 
 # Reads the records of both sides and prints the list or the held rules. $1
-# is the mode, list or held, and $2 is the limit of the texts in bytes.
+# is the mode, list or held, $2 is the limit of the texts in bytes, and $3 is
+# the limit of the titles. Without the limits it prints everything.
 compare() {
-  awk -F '\t' -v mode="$1" -v limit="$2" '
-    function key(text) { gsub(/[*_`]/, "", text); sub(/[.,;:]+$/, "", text); return text }
+  awk -F '\t' -v mode="$1" -v text_limit="${2:-1000000000}" -v title_limit="${3:-1000000000}" '
+    function key(text) { gsub(/[*][*]/, "", text); gsub(/`/, "", text); sub(/[.,;:]+$/, "", text); return text }
     function html(text) { gsub(/&/, "\\&amp;", text); gsub(/</, "\\&lt;", text); gsub(/>/, "\\&gt;", text); return text }
     function in_force(side, id) { return status[side, id] == "Accepted" || status[side, id] == "in force" }
     # Keeps the sentences of one side that the other side does not have.
-    function only_in(side, other, id, sign,   seen, left, i, name, text) {
-      split("", left)
-      for (i = 1; i <= count[other, id]; i++) left[part[other, id, i] key(sentence[other, id, i])]++
+    function only_in(side, other, id, sign,   left, there, i, name, text) {
+      split("", left); split("", there)
+      for (i = 1; i <= count[other, id]; i++) {
+        name = key(sentence[other, id, i]); there[name] = 1
+        left[position[other, id, i] SUBSEP name]++
+      }
       text = ""; lost = 0
       for (i = 1; i <= count[side, id]; i++) {
-        name = part[side, id, i] key(sentence[side, id, i])
+        name = position[side, id, i] SUBSEP key(sentence[side, id, i])
         if (left[name] > 0) { left[name]--; continue }
-        text = text sign " " sentence[side, id, i] "\n"
+        text = text sign " " ((key(sentence[side, id, i]) in there) ? "[" position[side, id, i] "] " : "") sentence[side, id, i] "\n"
         if (part[side, id, i] == "rule") lost++
       }
       return text
     }
-    function print_rule(word, id, side, texts,   place) {
-      place = "<code>" html(file[side, id]) "</code>"
-      print "<details><summary>" word ": <b>" html(id) "</b> " html(title[side, id]) " (" place ")</summary>"
+    function print_rule(word, id, side, texts,   summary) {
+      summary = "<details><summary>" html(word) ": <b>" html(id) "</b> <code>" html(title[side, id]) "</code> (" html(file[side, id]) ")</summary>"
+      titles += length(summary) + 100
+      if (titles > title_limit) { left_out++; return }
+      print summary
       print ""
       if (length(texts) == 0) print "The text is the same."
-      else if (used + length(texts) > limit) print "The text is too long for this list. The diff of the file shows it."
+      else if (used + length(texts) > text_limit) print "The text is too long for this list. `make rule-changes` prints it."
       else { used += length(texts); print "```diff"; printf "%s", texts; print "```" }
       print ""
       print "</details>"
@@ -166,7 +199,7 @@ compare() {
       new_text = only_in("new", "old", id, "+")
       if (mode == "held") {
         if (in_force("old", id) && !in_force("new", id)) print "gone\t" id "\t" successors[id]
-        else if (in_force("old", id) && dropped) print "text\t" id "\t"
+        else if (in_force("old", id) && (dropped || key(title["old", id]) != key(title["new", id]))) print "text\t" id "\t"
         return
       }
       if (title["old", id] != title["new", id]) {
@@ -187,28 +220,41 @@ compare() {
       }
       next
     }
-    $2 == "S" { n = ++count[$1, $3]; part[$1, $3, n] = $4; sentence[$1, $3, n] = $5 }
-    END { for (r = 1; r <= rules; r++) report(order[r]) }'
+    $2 == "S" { n = ++count[$1, $3]; part[$1, $3, n] = $4; position[$1, $3, n] = $5; sentence[$1, $3, n] = $6 }
+    END {
+      for (r = 1; r <= rules; r++) report(order[r])
+      if (left_out) print "And " left_out " more rules. `make rule-changes` prints all of them."
+    }'
 }
 
-# Compares the base with HEAD. $1 and $2 are the arguments of compare.
+# Compares the base with HEAD. The arguments are those of compare.
 rule_changes() {
   old=$(rule_lines "$base")
   new=$(rule_lines HEAD)
   if [ "$old" = "$new" ]; then return 0; fi
   old=$(printf '%s\n' "$old" | rule_records old)
   new=$(printf '%s\n' "$new" | rule_records new)
-  printf '%s\n%s\n' "$old" "$new" | compare "$1" "$2"
+  printf '%s\n%s\n' "$old" "$new" | compare "$@"
 }
 
 # Puts the list into the description, in place of an older list, or else
-# before the first text of a history file.
+# before the first text of a history file. An older list is the lines from a
+# start marker to the next end marker. Without the end marker, no line goes.
 body() {
-  size=$(wc -c < "$1")
-  limit=$((body_limit - size))
-  if [ "$limit" -gt "$list_limit" ]; then limit=$list_limit; fi
-  list=$(rule_changes list "$limit")
-  LIST=$list awk '
+  size=$(put_list '' "$1" | wc -c)
+  room=$((body_limit - size))
+  if [ "$room" -lt 0 ]; then room=0; fi
+  titles=$title_limit
+  if [ "$titles" -gt "$room" ]; then titles=$room; fi
+  texts=$((room - titles))
+  if [ "$texts" -gt "$text_limit" ]; then texts=$text_limit; fi
+  list=$(rule_changes list "$texts" "$titles")
+  put_list "$list" "$1"
+}
+
+# Prints the description $2 with the list $1 in place of the older list.
+put_list() {
+  LIST=$1 awk '
     function put_list() {
       if (done) return
       done = 1
@@ -217,18 +263,16 @@ body() {
       placed = 1
     }
     BEGIN { start = "<!-- rule-changes: start -->"; end = "<!-- rule-changes: end -->" }
-    NR == FNR { line = $0; sub(/\r$/, "", line); if (line == start) old = 1; next }
-    { line = $0; sub(/\r$/, "", line) }
-    line == start { inside = 1; put_list(); next }
-    inside { if (line == end) inside = 0; next }
-    !old && !done && /^<!-- history: / { put_list(); if (placed) print "" }
+    NR == FNR { line = $0; sub(/\r$/, "", line); if (line == start) begin = NR; if (line == end && begin && !last) { first = begin; last = NR }; next }
+    FNR == first { put_list() }
+    FNR >= first && FNR <= last { next }
+    !last && !done && /^<!-- history: / { put_list(); if (placed) print "" }
     { print }
-    END { if (!done) { if (ENVIRON["LIST"] != "") print ""; put_list() } }' "$1" "$1"
+    END { if (!done) { if (ENVIRON["LIST"] != "") print ""; put_list() } }' "$2" "$2"
 }
 
 case "$2" in
-  list) rule_changes list "${3:-$list_limit}" ;;
-  held) rule_changes held 0 ;;
+  list | held) rule_changes "$2" ;;
   body) body "$3" ;;
   *) printf '%s\n' "rule-changes: the mode is list, held, or body, and not '$2'." >&2; exit 2 ;;
 esac
