@@ -791,7 +791,8 @@ class ReviewRulesTest(unittest.TestCase):
     def test_a_fix_starts_with_the_cause(self):
         """id: R-2026-12-30-cfq"""
         develop = self.skill("r-develop")
-        self.assertIn("first do the mode `fault`", develop)
+        self.assertIn("steps 1 and 2 of the mode `fault`", self.skill("r-plan"))
+        self.assertIn("do step 3 of the mode `fault`", develop)
         for step in (
             "Make the fault appear on the code as it is.",
             "If it does not appear, change nothing.",

@@ -266,7 +266,7 @@ check_size() {
     normal*) if [ "$files" -le "$normal_files" ]; then return 0; fi ;;
     *) return 0 ;;
   esac
-  wait_for_owner "the plan says ${1%%[!a-z]*}, but the change has $files files and $lines lines outside docs/."
+  wait_for_owner "the plan says ${1%%[!a-z]*}, but the change has $files files and $lines lines outside docs/: ${2#*:}"
 }
 
 # Reads the lines that r-plan writes into the Plan section.
@@ -279,16 +279,16 @@ check_plan_section() {
   case "${size%%[!a-z]*}" in
     small | normal | large) ;;
     *)
-      wait_for_owner "the Plan section has no line 'size:' with small, normal, or large."
+      wait_for_owner "the Plan section has no line 'size:' with small, normal, or large: ${1#*:}"
       return 0
       ;;
   esac
   case "$size" in
     small*) ;;
-    *) if [ -z "$boundary" ]; then wait_for_owner "the Plan section has no line 'boundary:'."; fi ;;
+    *) if [ -z "$boundary" ]; then wait_for_owner "the Plan section has no line 'boundary:': ${1#*:}"; fi ;;
   esac
   case "$size" in
-    large*) if [ -z "$review" ]; then wait_for_owner "the plan is large and has no line 'plan review:'."; fi ;;
+    large*) if [ -z "$review" ]; then wait_for_owner "the plan is large and has no line 'plan review:': ${1#*:}"; fi ;;
   esac
   check_size "$size" "$1"
 }

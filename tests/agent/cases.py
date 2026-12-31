@@ -322,7 +322,7 @@ def check_plan_exists(project: Path, answer: str) -> list[str]:
     return [
         f"no Plan section has a line '{name}:'"
         for name in ("size", "boundary")
-        if not re.search(rf"^[-*\s`]*{name}[*`]*:[*`\s]*\w", plans, re.M | re.I)
+        if not re.search(rf"^[-*\s`]*{name}[*`]*:[*` \t]*\w", plans, re.M | re.I)
     ]
 
 

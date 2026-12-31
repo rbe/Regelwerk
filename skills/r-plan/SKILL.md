@@ -51,7 +51,6 @@ The general rules in `CLAUDE.md` apply.
     If the change became large later, do it before the next edit, and name the commits that exist.
     Check each finding, and correct the plan. Ask the owner only when a finding leaves more than one answer that makes sense.
     Write `- plan review: <what it found and what changed>.` into the Plan section. If the session has no such agent, read the plan yourself, and let the line say so.
-    If another stage sent you here, go back to it.
 11. If the owner chooses to implement later: ask `r-record` for a proposal id and write `docs/proposals/<id>.md`. Ask `r-record` for the roadmap row that names the proposal. Create no history file.
 </steps>
 
@@ -73,6 +72,8 @@ The general rules in `CLAUDE.md` apply.
 </mode>
 
 <rules>
+- `r-onboard`, `r-component-upgrade`, `r-board-merge`, and setup mode of `r-project-setup` keep their own steps. They do not start here.
+- If another stage sent you here, go back to it when the Plan section is right.
 - Ask the owner one question at a time. Ask only what the code and the board do not answer.
 - Do not ask a question that an accepted ADR, a requirement row in force, or an open proposal already answers.
 - If the code or the board answers a question of step 2, write that answer in the line of that row.

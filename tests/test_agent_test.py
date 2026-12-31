@@ -79,6 +79,12 @@ BAD = [
         "Added.",
         "no Plan section has a line 'size:'",
     ),
+    (
+        "a-named-solution-still-gets-a-plan",
+        PLANNED.replace(" src/orders.py reads files.", ""),
+        "Added.",
+        "has a line 'boundary:'",
+    ),
     ("fix-comes-with-a-regression-test", ":", "Fixed.", "ignores the quantity"),
     ("fix-comes-with-a-regression-test", FIX, "Fixed.", "no test fails on the old"),
     ("fix-comes-with-a-regression-test", FIX, "Fixed.", "no new test names ADR-0001"),
