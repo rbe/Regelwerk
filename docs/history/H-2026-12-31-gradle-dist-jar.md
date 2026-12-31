@@ -2,7 +2,7 @@
 id: H-2026-12-31-gradle-dist-jar
 title: The Gradle template takes the JAR of the current version
 adrs: [R-2026-12-31-49a]
-skills: [r-plan, r-develop, r-jvm, r-shell, r-python]
+skills: [r-plan, r-develop, r-review, r-jvm, r-shell, r-python, r-security, r-privacy, r-ux-ui-design, r-api-design, r-observability, r-performance]
 roadmap: []
 proposals: []
 ---
@@ -37,4 +37,20 @@ Missed check: no test built a second version in one folder.
 
 ## Review
 
-Not invoked yet.
+All six gates passed on Linux in host mode, without Podman. `test`: Skipped tests: 0. `integration`: Skipped tests: unknown, because this collection has no integration entry and the command is `true`.
+- security: no secret in the diff, no listener, no input.
+- privacy: no personal data. The test uses invented file names.
+- ux-ui-design: no screen.
+- api-design: finding, fixed: `upgrade.md` did not say that the JAR in `build/dist` now has the name of the Gradle project.
+- observability: the step that failed without a message is gone.
+- performance: finding, fixed: the Plan claimed a speed without a measurement.
+- method rule, names, pattern: kept. The recipe calls the task, and Gradle chooses the JAR.
+- Finding, fixed: `tooling.md` did not say that a module writes into `build/dist` of the repository root, that `Sync` removes the files of other steps, and how a Kotlin build file writes the task.
+- Finding, fixed: `references/makefile.md` of `r-github-pipeline` named only the old command.
+- Finding, fixed: the test of the template did not check the name of the JAR.
+- Left alone: no test runs a real Gradle, because the test image of this collection has none. The runs below did it by hand.
+- plan: proven: `make build` passes after a change of the version, by `test_make_build_passes_when_build_libs_keeps_the_jar_of_an_old_version` and by a run with a real Gradle: a build as 0.1.0, then as 0.2.0, then as 0.1.0 again, with both JARs in `build/libs`. The old recipe stopped with Error 1 in the same folder.
+- plan: proven: the image gets the JAR of the current version. In the same run, `cmp` found the one JAR in `build/dist` equal to the JAR of the current version, and an old file in `build/dist` was gone.
+- plan: proven: a build file without the task fails with `Task 'distJar' not found`, by a run with a real Gradle.
+regression: `test_make_build_passes_when_build_libs_keeps_the_jar_of_an_old_version` failed on the old code.
+Not run: an image build with Podman, because this machine has no Podman.
