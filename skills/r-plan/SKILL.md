@@ -40,7 +40,7 @@ The general rules in `CLAUDE.md` apply.
    For a library interface, the ADR is the public names and their signatures. What a function does is requirement rows.
    A choice that need not hold is not recorded.
    If the slice changes or removes an ADR or a requirement row in force, the owner decides that. The request can already ask for it. If not, show the old and the new rule, and ask.
-   Write `- rule change: <ids>: "<the words of the owner>", <date>.` as `references/history.md` of `r-record` says.
+   Write `- rule change: <ids>: "<the words of the owner>", <date>.` as the history file rules of `r-record` say.
 7. If the Makefile is missing, or if the slice adds or overrides a target, invoke `r-project-setup`.
 8. If the slice needs a language and no `language` row of `docs/skill-index.toon` matches the files, stop. The index lists only installed skills.
 9. If the owner asked for the change, or chooses to implement now: create the branch of the slice with `git checkout -b <slug>` and ask `r-record` for a history file.

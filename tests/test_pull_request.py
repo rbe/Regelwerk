@@ -166,7 +166,7 @@ class PullRequestCloses(unittest.TestCase):
         self.assertNotIn("Use port 1.", text)
         self.assertEqual(text.count("<!-- history: "), 1)
         printed = self.make("rule-changes").stdout
-        self.assertIn("Added: <b>ADR-0001</b> Port", printed)
+        self.assertIn("Added: <b>ADR-0001</b> <code>Port</code>", printed)
 
     def test_the_delete_of_an_old_history_file_adds_no_text(self):
         """id: R-99"""

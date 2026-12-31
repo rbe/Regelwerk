@@ -161,7 +161,7 @@ class RuleChanges(unittest.TestCase):
             },
         )
         self.assertIn(
-            "Changed from Accepted to Superseded: <b>ADR-0001</b>",
+            "Changed from <code>Accepted</code> to <code>Superseded</code>: <b>ADR-0001</b>",
             self.run_script("list"),
         )
         self.assertEqual(self.held(), [["gone", "ADR-0001", "ADR-0002 "]])
@@ -180,15 +180,27 @@ class RuleChanges(unittest.TestCase):
         """id: R-2026-12-31-avh"""
         text = "### Goals\n\n- Search.\n- Sort.\n\n### Non-goals\n\n{}- Sync.\n\nNever:\n\n- Print.\n"
         lists = "Allowed:\n\n- A.\n{}\nForbidden:\n\n- C.\n{}"
+        bold = "**Allowed**\n\n- A.\n{}\n**Forbidden:**\n\n- C.\n{}"
+        nested = "- Allowed:\n  - A.\n{}- Forbidden:\n  - C.\n{}"
         for before, after, shown in (
             (
                 text.format(""),
                 text.format("- Search.\n").replace("Goals\n\n- Search.\n", "Goals\n\n"),
-                "- [Rule / ### Goals] Search.\n+ [Rule / ### Non-goals] Search.\n",
+                "- [Rule / Goals] Search.\n+ [Rule / Non-goals] Search.\n",
             ),
             (
                 lists.format("- B.\n", ""),
                 lists.format("", "- B.\n"),
+                "- [Rule / Allowed:] B.\n+ [Rule / Forbidden:] B.\n",
+            ),
+            (
+                bold.format("- B.\n", ""),
+                bold.format("", "- B.\n"),
+                "- [Rule / **Allowed**] B.\n+ [Rule / **Forbidden:**] B.\n",
+            ),
+            (
+                nested.format("  - B.\n", ""),
+                nested.format("", "  - B.\n"),
                 "- [Rule / Allowed:] B.\n+ [Rule / Forbidden:] B.\n",
             ),
         ):
@@ -207,6 +219,7 @@ class RuleChanges(unittest.TestCase):
             start.replace("title: Title", "title: No title"),
             start.replace("a_b", "ab"),
             start.replace("src/**", "src/*"),
+            start.replace("src/**", "src/"),
         ):
             with self.subTest(after=after):
                 self.change(
@@ -214,6 +227,30 @@ class RuleChanges(unittest.TestCase):
                 )
                 self.assertIn("Changed: <b>ADR-0001</b>", self.run_script("list"))
                 self.assertEqual(self.held(), [["text", "ADR-0001", ""]])
+
+    def test_an_added_sentence_or_comment_or_mark_near_a_rule_is_not_held(self):
+        """id: R-2026-12-31-avh"""
+        start = "Never:\n\n- Print *all*\n  of it.\n"
+        for after in (
+            start.replace("Never:", "This holds in tests. **Never:**"),
+            start.replace("*all*", "_all_"),
+            start.replace("*all*\n", "all\n<!-- a note -->\n"),
+        ):
+            with self.subTest(after=after):
+                self.change(
+                    {"docs/adr/ADR-0001.md": adr("ADR-0001", start)},
+                    {"docs/adr/ADR-0001.md": adr("ADR-0001", after)},
+                )
+                self.assertEqual(self.held(), [])
+
+    def test_a_comment_mark_in_a_code_span_hides_no_later_rule(self):
+        """id: R-2026-12-31-avh"""
+        rule = 'Run `grep "<!--"`.\n\nUse {}.'
+        self.change(
+            {"docs/adr/ADR-0001.md": adr("ADR-0001", rule.format("TLS"))},
+            {"docs/adr/ADR-0001.md": adr("ADR-0001", rule.format("nothing"))},
+        )
+        self.assertEqual(self.held(), [["text", "ADR-0001", ""]])
 
     def test_a_rule_in_a_comment_or_in_a_subfolder_is_gone(self):
         """id: R-2026-12-31-avh"""
@@ -257,7 +294,7 @@ class RuleChanges(unittest.TestCase):
             {name: HEADER + row("R-1", "Stay.", "a & <!- b", "The <b> title")},
         )
         text = self.run_script("list")
-        self.assertIn("Changed from in force to a &amp; &lt;!- b:", text)
+        self.assertIn("to <code>a &amp; &lt;!- b</code>:", text)
         self.assertIn("<code>The &lt;b&gt; title</code>", text)
 
     def test_a_long_list_fits_into_the_description_and_a_second_run_keeps_it(self):

@@ -62,12 +62,22 @@ rule_records() {
         if (at == 0) { if (!comment) kept = kept text; break }
         if (comment) { comment = 0; text = substr(text, at + 3); continue }
         kept = kept substr(text, 1, at - 1)
-        if (at > 1 && substr(text, at - 1, 1) == "`") { kept = kept "<!--"; text = substr(text, at + 4) }
+        if (gsub(/`/, "`", kept) % 2) { kept = kept "<!--"; text = substr(text, at + 4) }
         else { comment = 1; text = substr(text, at + 4) }
       }
       return kept
     }
-    function place() { return heading (subheading == "" ? "" : " / " subheading) (in_list && intro != "" ? " / " intro : "") }
+    function first_sentence(text) { text = without_links(text); sub(/[.] .*/, ".", text); return text }
+    function last_sentence(text) { text = without_links(text); sub(/^.*[.] /, "", text); return text }
+    # The headings above a sentence, and in a list the sentence before the list
+    # and the items around it. They can turn the meaning of the sentence.
+    function place(   path, i) {
+      path = ""
+      for (i = 2; i <= 6; i++) if (headings[i] != "") path = path " / " headings[i]
+      if (in_list && intro != "") path = path " / " intro
+      if (in_list) for (i = 0; i < level; i++) if (items[i] != "") path = path " / " items[i]
+      return substr(path, 4)
+    }
     function head() {
       print side, "H", id, status, title, file, superseded
     }
@@ -80,7 +90,8 @@ rule_records() {
     function finish() {
       if (paragraph != "") {
         sentences(paragraph)
-        if (!in_list) intro = (paragraph ~ /:[ \t]*$/) ? without_links(paragraph) : ""
+        if (in_list) items[level] = first_sentence(paragraph)
+        else intro = last_sentence(paragraph)
       }
       paragraph = ""
     }
@@ -104,7 +115,7 @@ rule_records() {
       sentences(text)
     }
     # Reads one line of the body of an ADR. The first heading repeats the title.
-    function body_line(line) {
+    function body_line(line,   depth, i) {
       if (line ~ /^[ \t]*(```|~~~)/) { finish(); fence = !fence; return }
       if (fence) { finish(); if (trim(line) != "") print side, "S", id, part, place(), trim(line); return }
       if (line ~ /^# /) { finish(); return }
@@ -113,14 +124,22 @@ rule_records() {
         in_list = 0; intro = ""
         if (line ~ /^## /) {
           part = (line ~ /^## (Why|Context|Alternatives.*)[ \t]*$/) ? "reason" : "rule"
-          heading = without_links(substr(line, 4)); subheading = ""
-        } else subheading = without_links(line)
+        }
+        match(line, /^#+/); depth = RLENGTH
+        for (i = depth; i <= 6; i++) headings[i] = ""
+        headings[depth] = without_links(substr(line, depth + 1))
         return
       }
       if (line ~ /^[ \t]*$/) { finish(); return }
       if (line ~ /^[ \t]*[|]/) { finish(); if (line !~ /^[-|: \t]+$/) sentences(line); return }
       if (paragraph == "" && line !~ /^[ \t]/) in_list = 0
-      if (line ~ /^[ \t]*([-*+]|[0-9]+[.)])[ \t]/) { finish(); in_list = 1; sub(/^[ \t]*([-*+]|[0-9]+[.)])[ \t]+/, "", line) }
+      if (line ~ /^[ \t]*([-*+]|[0-9]+[.)])[ \t]/) {
+        finish()
+        if (!in_list) split("", items)
+        in_list = 1; match(line, /^[ \t]*/); level = RLENGTH
+        for (i = level; i < 40; i++) items[i] = ""
+        sub(/^[ \t]*([-*+]|[0-9]+[.)])[ \t]+/, "", line)
+      }
       paragraph = paragraph (paragraph == "" ? "" : " ") line
     }
     BEGIN { OFS = "\t" }
@@ -128,7 +147,7 @@ rule_records() {
     file != last {
       finish()
       last = file; number = 0; front = fence = status_at = comment = in_list = 0
-      heading = subheading = intro = ""
+      intro = ""; split("", headings); split("", items)
       id = status = title = superseded = ""; part = "rule"
     }
     { number++ }
@@ -145,7 +164,8 @@ rule_records() {
       next
     }
     id == "" { next }
-    { if (!fence) line = without_comments(line); body_line(line) }
+    !fence && line != "" { line = without_comments(line); if (line == "") next }
+    { body_line(line) }
     END { finish() }'
 }
 
@@ -154,19 +174,37 @@ rule_records() {
 # the limit of the titles. Without the limits it prints everything.
 compare() {
   awk -F '\t' -v mode="$1" -v text_limit="${2:-1000000000}" -v title_limit="${3:-1000000000}" '
-    function key(text) { gsub(/[*][*]/, "", text); gsub(/`/, "", text); sub(/[.,;:]+$/, "", text); return text }
+    # The text without the marks of bold, italic, and code. The marks in a code
+    # span are part of the text, as in `src/**`.
+    function key(text,   spans, number, i, span) {
+      number = split(text, spans, "`"); text = ""
+      for (i = 1; i <= number; i++) {
+        span = spans[i]
+        if (i % 2) {
+          gsub(/[*][*]/, "", span); span = " " span " "
+          while (match(span, /[ (][*_][^ *_]/)) span = substr(span, 1, RSTART) substr(span, RSTART + 2)
+          while (match(span, /[A-Za-z0-9.,:;!?)][*_][ ).,:;!?]/)) span = substr(span, 1, RSTART) substr(span, RSTART + 2)
+          span = substr(span, 2, length(span) - 2)
+        }
+        text = text span
+      }
+      sub(/[.,;:]+$/, "", text)
+      return text
+    }
     function html(text) { gsub(/&/, "\\&amp;", text); gsub(/</, "\\&lt;", text); gsub(/>/, "\\&gt;", text); return text }
+    # GitHub notifies no account for a name in a code element.
+    function code(text) { return "<code>" html(text) "</code>" }
     function in_force(side, id) { return status[side, id] == "Accepted" || status[side, id] == "in force" }
     # Keeps the sentences of one side that the other side does not have.
     function only_in(side, other, id, sign,   left, there, i, name, text) {
       split("", left); split("", there)
       for (i = 1; i <= count[other, id]; i++) {
         name = key(sentence[other, id, i]); there[name] = 1
-        left[position[other, id, i] SUBSEP name]++
+        left[key(position[other, id, i]) SUBSEP name]++
       }
       text = ""; lost = 0
       for (i = 1; i <= count[side, id]; i++) {
-        name = position[side, id, i] SUBSEP key(sentence[side, id, i])
+        name = key(position[side, id, i]) SUBSEP key(sentence[side, id, i])
         if (left[name] > 0) { left[name]--; continue }
         text = text sign " " ((key(sentence[side, id, i]) in there) ? "[" position[side, id, i] "] " : "") sentence[side, id, i] "\n"
         if (part[side, id, i] == "rule") lost++
@@ -174,7 +212,7 @@ compare() {
       return text
     }
     function print_rule(word, id, side, texts,   summary) {
-      summary = "<details><summary>" html(word) ": <b>" html(id) "</b> <code>" html(title[side, id]) "</code> (" html(file[side, id]) ")</summary>"
+      summary = "<details><summary>" word ": <b>" html(id) "</b> " code(title[side, id]) " (" html(file[side, id]) ")</summary>"
       titles += length(summary) + 100
       if (titles > title_limit) { left_out++; return }
       print summary
@@ -187,7 +225,7 @@ compare() {
     }
     function report(id,   old_text, new_text, dropped, changed) {
       if (!(("old", id) in status)) {
-        if (mode == "list") print_rule("Added" (in_force("new", id) ? "" : ", " status["new", id]), id, "new", only_in("new", "old", id, "+"))
+        if (mode == "list") print_rule("Added" (in_force("new", id) ? "" : ", " code(status["new", id])), id, "new", only_in("new", "old", id, "+"))
         return
       }
       old_text = only_in("old", "new", id, "-"); dropped = lost
@@ -207,7 +245,7 @@ compare() {
         new_text = "+ Title: " title["new", id] "\n" new_text
       }
       changed = "Changed"
-      if (status["old", id] != status["new", id]) changed = "Changed from " status["old", id] " to " status["new", id]
+      if (status["old", id] != status["new", id]) changed = "Changed from " code(status["old", id]) " to " code(status["new", id])
       else if (old_text new_text == "") return
       print_rule(changed, id, "new", old_text new_text)
     }
