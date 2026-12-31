@@ -214,6 +214,43 @@ class CheckDocsTest(unittest.TestCase):
                     [f"CLAUDE.md: the line {line} must stand once, found {count}"],
                 )
 
+    def entry_file_errors(self, paragraph):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            product(root, "")
+            write(
+                root,
+                "CLAUDE.md",
+                f"# Orders\n\n{paragraph}\n\n{check_docs.RULES_IMPORT}\n",
+            )
+            return check_docs.problems(root)
+
+    def test_an_entry_file_that_lists_the_stages_or_the_skills_fails(self):
+        """id: R-2026-12-31-ycc"""
+        names = ("r-plan", "r-develop", "r-review", "r-release")
+        for paragraph in (
+            "Stages: " + ", ".join(f"`{name}`" for name in names) + ".",
+            "\n".join(f"- `{name}`" for name in names),
+        ):
+            with self.subTest(paragraph):
+                self.assertEqual(
+                    self.entry_file_errors(paragraph),
+                    [
+                        "CLAUDE.md:3: delete this list of skills, "
+                        "because the imported rules.md covers it"
+                    ],
+                )
+
+    def test_an_entry_file_that_names_a_few_skills_passes(self):
+        """id: R-2026-12-31-ycc"""
+        for paragraph in (
+            "`r-plan`, `r-develop`, and `r-review` load `corpus-check`.",
+            "`r-plan` asks. `r-plan` plans. `r-plan` waits. `r-plan` ends.",
+            "`r-plan` and `r-develop`.\n\n`r-review` and `r-release`.",
+        ):
+            with self.subTest(paragraph):
+                self.assertEqual(self.entry_file_errors(paragraph), [])
+
     def test_a_project_without_an_entry_file_fails(self):
         """id: R-111"""
         with tempfile.TemporaryDirectory() as tmp:

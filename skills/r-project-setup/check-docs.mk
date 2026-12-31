@@ -7,7 +7,8 @@
 # skill names a path under skills/r-<name>/ or .claude/skills/r-<name>/
 # that does not exist, or names `make <target>` for a target that no
 # makefile of the repository defines. In a product repository it also
-# fails when CLAUDE.md does not import rules.md once. make test runs it first, so CI runs
+# fails when CLAUDE.md does not import rules.md once, or when it lists
+# the stages or the skills. make test runs it first, so CI runs
 # it with the test job. It changes nothing.
 #
 # GNU Make 3.81. See project.mk for the rules of a recipe.
