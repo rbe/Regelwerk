@@ -214,6 +214,10 @@ class ProjectTag(unittest.TestCase):
         self.assertIn("exists only on this machine", result.stderr)
         self.git("push", "-q", "origin", "v1.2.0")
         self.assertEqual(self.release_tag(ci="").returncode, 0)
+        self.git("remote", "set-url", "origin", str(self.root / "gone.git"))
+        result = self.release_tag(ci="")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("cannot read the tags of origin", result.stderr)
 
     def test_a_failed_push_leaves_no_local_tag(self):
         """id: R-2026-12-31-2yj"""

@@ -63,7 +63,9 @@ release-tag: ## Tag HEAD with the version of TAG_VERSION_FILE when it is higher 
 	if ! printf '%s\n' "v$$version" | grep -Eq '$(SEMVER_RE)'; then printf '%s\n' "release-tag: $$file has no version of the form MAJOR.MINOR.PATCH." >&2; exit 1; fi; \
 	tag="v$$version"; \
 	if git rev-parse -q --verify "refs/tags/$$tag" >/dev/null; then \
-	  if [ "$${CI:-}" != true ] && ! git ls-remote --exit-code --tags "$(RELEASE_REMOTE)" "refs/tags/$$tag" >/dev/null; then \
+	  if [ "$${CI:-}" = true ]; then found="$$tag"; \
+	  else found=$$(git ls-remote --tags "$(RELEASE_REMOTE)" "refs/tags/$$tag") || { printf '%s\n' "release-tag: cannot read the tags of $(RELEASE_REMOTE)." >&2; exit 1; }; fi; \
+	  if [ -z "$$found" ]; then \
 	    printf '%s\n' "release-tag: the tag $$tag exists only on this machine. Check it, then run git push $(RELEASE_REMOTE) $$tag." >&2; exit 1; \
 	  fi; \
 	  printf '%s\n' "release-tag: the tag $$tag exists. Nothing tagged."; exit 0; \

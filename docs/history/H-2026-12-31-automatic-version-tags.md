@@ -41,4 +41,18 @@ If a project names its version file, CI tags the merge commit on the default bra
 
 ## Review
 
-Not invoked yet.
+- Gates: `editorconfig`, `format`, `lint`, `test`, `integration`, and `coverage` passed in Podman. No test was skipped. `integration` is empty in this collection.
+- security: the job holds `contents: write` only, the checkout is pinned by commit, and the version is checked with `SEMVER_RE`.
+- privacy: does not apply, no personal data.
+- ux-ui-design: does not apply, no screen.
+- api-design: the variable, the target, and the output of `ci-scope` are in `references/makefile.md`.
+- observability: each end of the target prints its reason.
+- performance: does not apply, no bulk data.
+- An independent review found 8 points, and a second one found 2. All are fixed: in this collection a person could tag an unmerged commit, a rule asked for a version in each change of this collection, two pull requests could take one version, four texts still named only the owner, one test and one report row were missing, a tag that exists only on one machine counted as done, a leading zero passed, and a remote that does not answer got a false message.
+- plan: proven: one target serves the projects and this collection, `ReleaseTag` and `ProjectTag` in `tests/test_release_tag.py`.
+- plan: proven: the job runs only after a passed push to the default branch of a project with `TAG_VERSION_FILE`, `test_the_tag_job_runs_only_after_a_passed_push_to_the_default_branch` and `test_a_project_without_a_version_file_starts_no_tag_job`.
+- plan: proven: a person tags only the tip, `test_the_owner_cannot_tag_a_commit_that_is_not_merged` and `test_a_person_cannot_tag_a_branch_of_this_collection`.
+- plan: proven: `check-tag` names the command for an old `origin/HEAD`, `test_the_owner_cannot_tag_a_commit_that_is_not_merged`.
+- plan: proven: the skills say who raises, tags, and waits, the files `r-develop/SKILL.md`, `r-release/SKILL.md`, and `r-review/references/merge-order.md`.
+- regression: none, this change fixes no fault.
+- Left alone: the job has not run on GitHub in a project yet. Its first run comes with the first project that sets `TAG_VERSION_FILE`.
