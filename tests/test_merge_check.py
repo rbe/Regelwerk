@@ -33,6 +33,7 @@ COVERED = "- src/a&#46;py (80.0%): Missing lines 3-4\n- **Total**: 10 lines\n- *
 BASE_SOURCE = "print(0)\n"
 REGRESSION = "regression: none, this change fixes no fault."
 PROVEN = "- plan: proven: the export has a header, by test_header."
+PLAN = "The export has a header.\n\n- size: normal, because the route is public.\n- boundary: src/a.py owns the export."
 REVIEW = f"{PROVEN}\n\n{REGRESSION}"
 
 
@@ -66,11 +67,11 @@ class MergeCheck(unittest.TestCase):
     def git(self, *args):
         return support.git(self.project, *args, author="t")
 
-    def commit(self, files=None, review=REVIEW, coverage=COVERED):
+    def commit(self, files=None, review=REVIEW, coverage=COVERED, plan=PLAN):
         """Commits a reviewed change, stamps it as make gates does, and closes the task."""
         history = "docs/history/H-2026-12-28-task.md"
         self.write("src/a.py", "print(1)\n")
-        self.write(history, f"## Review\n\n{review}\n")
+        self.write(history, f"## Plan\n\n{plan}\n\n## Review\n\n{review}\n")
         for name, text in (files or {}).items():
             self.write(name, text)
         self.git("add", "-A", "--", ".")
@@ -386,10 +387,12 @@ class MergeCheck(unittest.TestCase):
                 self.commit(review=f"{REVIEW}\n\n{line}")
                 self.assert_waits(f"a point of the plan is not proven: {line}")
 
-    def close_first_task(self, line, name="H-2026-12-27-first"):
+    def close_first_task(self, line, name="H-2026-12-27-first", plan=PLAN):
         """An earlier history file of the branch, closed with this line."""
         history = f"docs/history/{name}.md"
-        self.write(history, f"## Review\n\n{line}\n\n{REGRESSION}\n")
+        self.write(
+            history, f"## Plan\n\n{plan}\n\n## Review\n\n{line}\n\n{REGRESSION}\n"
+        )
         self.git("add", "--", history)
         self.git("commit", "-q", "-m", "first review")
         self.git("rm", "-q", "--", history)
@@ -439,13 +442,138 @@ class MergeCheck(unittest.TestCase):
         self.commit()
         self.write(
             "docs/history/H-2026-12-29-next.md",
-            "## Review\n\n- plan: missing: a footer.\n",
+            f"## Plan\n\n{PLAN}\n\n## Review\n\n- plan: missing: a footer.\n",
         )
         self.git("add", "--", "docs/history")
         self.git("commit", "-q", "-m", "next task")
         self.assert_waits(
             "a point of the plan is not proven: - plan: missing: a footer."
         )
+
+    def start_again(self):
+        self.git("checkout", "-q", "-B", "task", "main")
+
+    def test_a_plan_without_the_lines_of_its_size_waits(self):
+        """id: R-2026-12-31-ekk"""
+        size = "the Plan section has no line 'size:'"
+        for plan, reason in (
+            ("`r-plan` was not invoked.", size),
+            ("- size: medium, because it is so.", size),
+            ("- size: [small, normal, or large], because [the reason].", size),
+            ("- size: normal, because it is new.", "no line 'boundary:'"),
+            ("- size: normal, new.\n- boundary:", "no line 'boundary:'"),
+            ("- size: large, new.\n- boundary: a.", "no line 'plan review:'"),
+        ):
+            with self.subTest(plan=plan):
+                self.start_again()
+                self.commit(plan=plan)
+                self.assert_waits(reason)
+
+    def test_a_plan_with_the_lines_of_its_size_passes(self):
+        """id: R-2026-12-31-ekk"""
+        for plan in (
+            "- size: small, because one line changes.",
+            "* **size:** normal, new.\n* **boundary:** [ADR-0001](a.md) holds.",
+            "- Size: **Small**, one line.",
+            "- size: `small`, one line.",
+            "size: large, new.\nboundary: a.\nplan review: nothing found.",
+        ):
+            with self.subTest(plan=plan):
+                self.start_again()
+                self.commit(plan=plan)
+                self.assert_passes()
+
+    def test_a_line_size_outside_the_plan_section_does_not_count(self):
+        """id: R-2026-12-31-ekk"""
+        self.commit(plan="None.", review=f"{REVIEW}\n\n- size: small, one line.")
+        self.assert_waits("no line 'size:'")
+
+    def test_a_branch_without_a_history_file_waits(self):
+        """id: R-2026-12-31-ekk"""
+        self.write("src/a.py", "print(1)\n")
+        self.git("commit", "-q", "-m", "work", "--", "src/a.py")
+        result = self.make("merge-check")
+        self.assertIn("the branch has no history file, so no plan", result.stdout)
+
+    def test_a_change_that_outgrew_its_plan_waits(self):
+        """id: R-2026-12-31-ekk"""
+        small = "- size: small, because one line changes."
+        # src/a.py has one removed and one added line of its own.
+        for plan, files, passes in (
+            (small, {"a.txt": "x\n" * 48, "b.txt": ""}, True),
+            (small, {"a.txt": "x\n" * 49}, False),
+            (small, {"a.txt": "x\n", "b.txt": "x\n", "c.txt": "x\n"}, False),
+            (small, {"docs/a.md": "x\n" * 99}, True),
+            (PLAN, {f"{n}.txt": "x\n" for n in range(19)}, True),
+            (PLAN, {f"{n}.txt": "x\n" for n in range(20)}, False),
+        ):
+            with self.subTest(plan=plan, files=len(files), passes=passes):
+                self.start_again()
+                self.commit(files, plan=plan)
+                if passes:
+                    self.assert_passes()
+                else:
+                    self.assert_waits("but the change has")
+
+    def test_only_the_newest_task_of_the_branch_counts_for_its_size(self):
+        """id: R-2026-12-31-ekk"""
+        small = "- size: small, because one line changes."
+        for name in ("H-2026-12-27-first", "H-2026-12-28-task"):
+            for lines, passes in ((40, True), (60, False)):
+                with self.subTest(name=name, lines=lines):
+                    self.start_again()
+                    self.write("first.txt", "x\n" * 80)
+                    self.git("add", "--", "first.txt")
+                    self.git("commit", "-q", "-m", "first work")
+                    self.close_first_task(PROVEN, name)
+                    self.commit({"a.txt": "x\n" * lines}, plan=small)
+                    if passes:
+                        self.assert_passes()
+                    else:
+                        self.assert_waits(f"has 2 files and {lines + 2} lines")
+
+    def test_an_earlier_task_of_the_branch_needs_its_plan_too(self):
+        """id: R-2026-12-31-ekk"""
+        small = "- size: small, because one line changes."
+        for plan, reason in (
+            (small, "the plan says small, but the change has 1 files and 80 lines"),
+            ("None.", "no line 'size:'"),
+        ):
+            with self.subTest(plan=plan):
+                self.start_again()
+                self.write("first.txt", "x\n" * 80)
+                self.git("add", "--", "first.txt")
+                self.git("commit", "-q", "-m", "first work")
+                self.close_first_task(PROVEN, plan=plan)
+                self.commit(plan=small)
+                self.assert_waits(reason)
+
+    def test_a_moved_file_counts_only_its_changed_lines(self):
+        """id: R-2026-12-31-ekk"""
+        self.git("checkout", "-q", "main")
+        self.write("old.txt", "".join(f"{n}\n" for n in range(300)))
+        self.git("add", "--", "old.txt")
+        self.git("commit", "-q", "-m", "long file")
+        self.start_again()
+        self.git("mv", "old.txt", "new.txt")
+        self.commit(plan="- size: small, because a file moves.")
+        self.assert_passes()
+
+    def test_the_check_and_the_skill_name_the_same_limits(self):
+        """id: R-2026-12-31-ekk"""
+        skill = (ROOT / "skills/r-plan/SKILL.md").read_text(encoding="utf-8")
+        script = ROOT / "skills/r-github-pipeline/scripts/merge-check.sh"
+        limits = dict(
+            line.split("=")
+            for line in script.read_text(encoding="utf-8").splitlines()
+            if line.startswith(("small_files=", "small_lines=", "normal_files="))
+        )
+        for text in (
+            f"at most {limits['small_files']} files",
+            f"at most {limits['small_lines']} added and removed lines",
+            f"more than {limits['normal_files']} files",
+        ):
+            self.assertIn(text, skill)
 
     def test_the_merge_needs_the_check_or_the_owner(self):
         """id: R-2026-12-28-26e"""

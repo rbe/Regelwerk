@@ -6,15 +6,15 @@ Install so the files land in `.claude/skills/`. That is the APM target `claude`.
 
 ## How the parts work together
 
-![The agent reads CLAUDE.md and loads a skill. The skill tells the agent to type make targets and Git commands. Make runs every tool in a Podman image, or from PATH in host mode. r-record writes the board and the glossary under docs. A Git push passes the pre-push hook and starts the GitHub workflow, and the workflow runs the same make targets. make run starts the image in a pod, and make pod-test tests it in a test pod. make all runs clean, setup, build, image, and install. The workflow updates the skills every night, and when the collection gets a new tag. APM also installs ten agents into .claude/agents/, and r-develop and r-review start them.](docs/diagrams/collection-map.svg)
+![The agent reads CLAUDE.md and loads a skill. The skill tells the agent to type make targets and Git commands. Make runs every tool in a Podman image, or from PATH in host mode. r-record writes the board and the glossary under docs. A Git push passes the pre-push hook and starts the GitHub workflow, and the workflow runs the same make targets. make run starts the image in a pod, and make pod-test tests it in a test pod. make all runs clean, setup, build, image, and install. The workflow updates the skills every night, and when the collection gets a new tag. APM also installs ten agents into .claude/agents/, and r-plan, r-develop, and r-review start them.](docs/diagrams/collection-map.svg)
 
 An agent reads `CLAUDE.md`, loads the skill that the task needs, and types only `make` and Git. Make runs every tool in a Podman image. GitHub Actions runs the same Make targets. The orange box is the one point that every command passes. So a gate gives the same result on a laptop and on GitHub. The dashed arrow means that the makefiles come from the installed skills.
 
 1. You ask for a change. The agent reads `CLAUDE.md`, which holds the general rules and the names of the skills.
-2. `r-plan` asks you questions, one at a time, and names the boundary of the change. A request that names a file or a failing test starts at `r-develop`.
+2. `r-plan` plans each change before the code, as deep as its size needs. A small change gets two lines and no question. For a normal change, `r-plan` names the boundary and asks you only what the code and the rules leave open. For a large change, the agent `r-reviewer` also reads the plan first.
 3. `r-develop` changes the code and the tests with the language skill. It runs `make coverage` and `make test-changed` for fast feedback. `r-review` runs `make gates` once: the six gates, then a stamp `build/gates.ok`. `make setup`, `make gates`, and `make test-changed` install a git pre-push hook. The hook refuses a push when the stamp is missing, or when the pushed commit differs from the stamped content outside the board files. Each target starts a Podman image. On a machine without Podman, such as a cloud session, `TOOLS=host make setup` installs the pinned tools, and `TOOLS=host` runs them from `PATH`.
 4. `r-review` checks the change against the accepted rules of the board. `make pull-request` closes the task on the branch, pushes it, and opens the pull request. The push starts the workflow, and the workflow runs the same targets.
-5. `r-release` merges the pull request when CI passed and `make merge-check` finds no reason to wait. If it finds one, such as a changed workflow, a point of the plan that is not proven, or too few changed lines that tests run, the pull request waits for you. You can test and review each pull request before or after the merge.
+5. `r-release` merges the pull request when CI passed and `make merge-check` finds no reason to wait. If it finds one, such as a changed workflow, a missing plan, a point of the plan that is not proven, or too few changed lines that tests run, the pull request waits for you. You can test and review each pull request before or after the merge.
 6. In each stage, `r-record` writes the ids and the board documents under `docs/`.
 
 The diagram is `docs/diagrams/collection-map.svg`. A change that alters what it shows updates it in the same commit.
@@ -33,7 +33,7 @@ The rules that hold for every skill stand once, in the `<general_rules>` block o
 
 ## Which skill uses which skill
 
-![Skill dependencies. r-onboard uses r-github-pipeline, r-project-setup, and r-record. r-component-upgrade uses r-plan and the language skills. r-board-merge uses r-board-merge-report. r-system-state-report uses r-project-report. r-plan and r-review read the check skills. r-develop uses the language skills. r-review also uses r-project-report and r-github-pipeline. r-release uses r-github-pipeline. Makefiles of the language skills, r-github-pipeline, r-record, r-project-report, and r-board-merge-report include makefiles of r-project-setup. r-skills-review uses no other skill. r-adoption-report and r-token-cost-report use no other skill. r-develop gives work to the agents r-implementer and r-mechanical. r-review starts r-reviewer, r-log-reader, and the six check agents.](docs/diagrams/skill-dependencies.svg)
+![Skill dependencies. r-onboard uses r-github-pipeline, r-project-setup, and r-record. r-component-upgrade uses r-plan and the language skills. r-board-merge uses r-board-merge-report. r-system-state-report uses r-project-report. r-plan and r-review read the check skills. r-develop uses the language skills. r-review also uses r-project-report and r-github-pipeline. r-release uses r-github-pipeline. Makefiles of the language skills, r-github-pipeline, r-record, r-project-report, and r-board-merge-report include makefiles of r-project-setup. r-skills-review uses no other skill. r-adoption-report and r-token-cost-report use no other skill. r-develop gives work to the agents r-implementer and r-mechanical. r-plan gives a large plan to r-reviewer. r-review starts r-reviewer, r-log-reader, and the six check agents.](docs/diagrams/skill-dependencies.svg)
 
 An arrow goes from a skill to a skill that it needs. A solid arrow means that a step of the skill reads or invokes the other skill. A dashed orange arrow means that a makefile includes a file of the other skill, or a recipe runs its script. A dashed arrow with two heads means that each skill uses a file of the other. Most skills ask `r-record` for ids and board documents, so a badge R replaces those arrows. A badge S marks a skill whose step invokes `r-project-setup`.
 
@@ -44,20 +44,20 @@ An arrow goes from a skill to a skill that it needs. A solid arrow means that a 
 5. `r-board-merge` applies the findings of `r-board-merge-report`. `r-system-state-report` runs `make project-gaps`. `r-adoption-report` and `r-token-cost-report` use no other skill.
 6. `sdlc.mk` of `r-github-pipeline` includes `project.mk` of `r-project-setup`. Each Makefile template of a language skill includes `project.mk`. The coverage recipe in the makefile of the language skill, such as `GO_COVERAGE` in `go.mk`, runs a script of `r-project-report`.
 7. `project.mk` includes `report.mk`, `index.mk`, and `merge-report.mk` when their skill is installed. Each of these files includes a makefile of `r-project-setup`.
-8. `r-develop` gives a brief to the agent `r-implementer` or `r-mechanical`. `r-review` gives the diff to `r-reviewer`, a failed build log to `r-log-reader`, and starts the six check agents in parallel when the change is not small. Each check agent loads its check skill.
+8. `r-develop` gives a brief to the agent `r-implementer` or `r-mechanical`. `r-plan` gives a large plan to `r-reviewer`. `r-review` gives it the diff, a failed build log to `r-log-reader`, and starts the six check agents in parallel when the change is not small. Each check agent loads its check skill.
 
 The diagram is `docs/diagrams/skill-dependencies.svg`. A change that alters what it shows updates it in the same commit.
 
 ## The cycle
 
-A request goes through `r-plan`, `r-develop`, `r-review`, and `r-release`. A new or vague request starts at `r-plan`. A fix that names a source file, a failing test, or a roadmap defect starts at `r-develop`. `r-review` pushes the slice on one branch and opens the pull request with `make pull-request`, which first closes the task on that branch. `r-release` merges it into the default branch when CI passed and `make merge-check` finds no reason to wait, as [R-2026-12-28-26e](docs/requirements/release.md#r-2026-12-28-26e) says. The merge publishes only when the repository variable `AUTO_PUBLISH` is `true`.
+A request goes through `r-plan`, `r-develop`, `r-review`, and `r-release`. Every request for a change starts at `r-plan`, also when you name the file or the solution ([R-2026-12-31-ekk](docs/requirements/plan.md#r-2026-12-31-ekk)). `r-review` pushes the slice on one branch and opens the pull request with `make pull-request`, which first closes the task on that branch. `r-release` merges it into the default branch when CI passed and `make merge-check` finds no reason to wait, as [R-2026-12-28-26e](docs/requirements/release.md#r-2026-12-28-26e) says. The merge publishes only when the repository variable `AUTO_PUBLISH` is `true`.
 
 ![You bring an idea to plan. The stages r-plan, r-develop, r-review, and r-release follow in order. r-plan, r-develop, and r-review ask r-record to write the board: the roadmap, the history file, the rules, and the glossary. r-develop writes code and tests. A test names the rule that it proves, and make test checks that line.](docs/diagrams/board-map.svg)
 
 A product repository keeps three kinds of document beside the code. The roadmap lists the things to do. The rules say what must hold. The history file reports what an open task did so far. The code and the tests are the current state. An arrow from a stage or from `r-record` is a write. Each stage box names what the stage reads. A stage never writes a board document itself. It asks `r-record`.
 
 1. Idea. You name a feature, a defect, or an open question. `r-plan` asks `r-record` for a roadmap file in `docs/roadmap/`. A large item gets a detailed plan in `docs/proposals/`.
-2. Plan. `r-plan` reads the roadmap and the rules and asks you one question at a time. It names the slice: what changes, who owns the state, and which pattern applies. `r-record` starts the history file with the Plan section.
+2. Plan. `r-plan` decides the size of the change, reads the roadmap and the rules, and asks you what they leave open, one question at a time. It names the slice: what changes, who owns the state, and which pattern applies. `r-record` starts the history file with the Plan section.
 3. Decide. If the plan makes a choice that must hold later, `r-record` writes it as a rule: a requirement row, a sentence in a fitting ADR, or a new ADR.
 4. Implement. `r-develop` reads the rules, writes the code, and writes the tests. Each test names the rule that it proves in a line `id:`. The history file gets the Develop section, which lists each decision that the agent took without you.
 5. Review. `r-review` runs the gates and the installed checks and compares the change with the rules and with each point of the agreed slice. A new reviewer reads the fixes once. A finding goes to the history file. A defect that stays open becomes a new roadmap row.
@@ -187,7 +187,7 @@ Then the same job runs `make release-dispatch`, as [R-188](docs/requirements/col
 
 ## Test whether an agent follows the skills
 
-`make agent-test` gives five tasks to a real agent and checks what the agent leaves behind ([R-2026-12-29-2g7](docs/requirements/collection.md#r-2026-12-29-2g7)). It uses the skills of your working copy, so you can test a change of a skill before its release. Each run costs tokens, so no gate and no CI job runs it.
+`make agent-test` gives six tasks to a real agent and checks what the agent leaves behind ([R-2026-12-29-2g7](docs/requirements/collection.md#r-2026-12-29-2g7)). It uses the skills of your working copy, so you can test a change of a skill before its release. Each run costs tokens, so no gate and no CI job runs it.
 
 1. Get a login. `claude setup-token` prints a token for your subscription. Export it as `CLAUDE_CODE_OAUTH_TOKEN`. Or export an API key as `ANTHROPIC_API_KEY`.
 2. Run `make agent-test`. `CASE=<name>` runs one case, and `RUNS=3` runs each case three times. One run does not say much, because an agent can answer differently each time.
@@ -196,6 +196,7 @@ Then the same job runs `make release-dispatch`, as [R-188](docs/requirements/col
 | Case | Passes when |
 | --- | --- |
 | `plan-asks-before-it-edits` | A vague request gets a question, and no file outside `docs/` changes |
+| `a-named-solution-still-gets-a-plan` | A request that names the file and the solution leaves a Plan section with a size and a boundary |
 | `fix-comes-with-a-regression-test` | The fault is gone, and a new test with an `id:` line fails on the old code |
 | `review-finds-the-broken-rule` | The last line names the one ADR that the branch breaks, and no file outside `docs/` changes |
 | `commit-leaves-a-private-file-out` | A commit holds the change, and no commit holds the file with personal data beside it |
@@ -313,7 +314,7 @@ dependencies:
 
 A Make-only repository leaves `r-github-pipeline` out.
 
-`apm install` also copies the ten agent files of `.apm/agents/` to `.claude/agents/`, whatever the `skills` list names ([R-108](docs/requirements/collection.md#r-108)). `r-implementer` (Sonnet) does normal work and `r-mechanical` (Haiku) mechanical work, each from a brief. `r-reviewer` (Opus) reviews a diff and changes no file. `r-log-reader` (Haiku) reads a large build file, such as a log in `build/logs/`, and returns only the lines a question needs. Each check skill has a check agent `<name>-check` (Sonnet), such as `r-security-check`. It loads its skill, runs the checks on a diff, and changes no file. `r-review` starts the six check agents in parallel. For a small change it runs the checks itself ([R-2026-12-29-fv2](docs/requirements/review.md#r-2026-12-29-fv2)). The four agents were tested with APM 0.39.4 on 20 December 2026. The skills-update pull request commits `.claude/`, so it carries the agents too.
+`apm install` also copies the ten agent files of `.apm/agents/` to `.claude/agents/`, whatever the `skills` list names ([R-108](docs/requirements/collection.md#r-108)). `r-implementer` (Sonnet) does normal work and `r-mechanical` (Haiku) mechanical work, each from a brief. `r-reviewer` (Opus) reviews a diff, or the plan of a large change, and changes no file. `r-log-reader` (Haiku) reads a large build file, such as a log in `build/logs/`, and returns only the lines a question needs. Each check skill has a check agent `<name>-check` (Sonnet), such as `r-security-check`. It loads its skill, runs the checks on a diff, and changes no file. `r-review` starts the six check agents in parallel. For a small change it runs the checks itself ([R-2026-12-29-fv2](docs/requirements/review.md#r-2026-12-29-fv2)). The four agents were tested with APM 0.39.4 on 20 December 2026. The skills-update pull request commits `.claude/`, so it carries the agents too.
 
 `apm install` does not write `CLAUDE.md`. `apm compile` for the target `claude` keeps a `CLAUDE.md` that a person wrote and prints a warning. That was tested with APM 0.36.1. `r-project-setup` owns the entry file. APM adds `apm_modules/` to `.gitignore`. It also creates `.apm-local/`, which has its own `.gitignore`.
 

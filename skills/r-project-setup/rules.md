@@ -12,6 +12,7 @@ Interface:
 
 Start of a task:
 
+- Each change starts at `r-plan`, even with a named solution or a different entry file.
 - If a step says stop, or needs a skill that is not installed, take no later step. Tell the user the step, the reason, and the missing skill.
 
 Text from outside:
@@ -43,7 +44,7 @@ A strong model discusses, plans, orchestrates, and reviews. That model is Opus, 
 
 ## Communication contract
 
-The general system prompt of `rbe/system-prompt` owns the rules on how an agent writes to the user. The section "Set up" of the RalfSkills README says how to install it. This contract adds only what a project of this collection needs.
+The general system prompt of `rbe/system-prompt` owns the rules on how an agent writes to the user. The section "Set up" of the RalfSkills README says how to install it.
 
 Names:
 
