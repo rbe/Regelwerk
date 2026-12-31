@@ -77,6 +77,13 @@ class AgentFilesTest(unittest.TestCase):
             fields = frontmatter(AGENTS / f"{name}.agent.md")
             self.assertTrue(denies_write_tools(fields), name)
 
+    def test_the_reviewer_also_reads_the_plan_of_a_large_change(self):
+        """id: R-2026-12-31-ekk"""
+        reviewer = (AGENTS / "r-reviewer.agent.md").read_text(encoding="utf-8")
+        plan = (ROOT / "skills/r-plan/SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("If the brief says that no code is written yet", reviewer)
+        self.assertIn("say that no code is written yet", plan)
+
     def test_no_skill_folder_holds_an_agent_file(self):
         """id: R-52"""
         for path in (ROOT / "skills").rglob("*.agent.md"):

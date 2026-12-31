@@ -158,7 +158,7 @@ release-dispatch: ## Start skills-update in each repository of DISPATCH_REPOS wh
 	if [ "$$failed" -gt 0 ]; then printf '%s\n' "release-dispatch: $$failed of $$total dispatches failed for $$tag." >&2; exit 1; fi; \
 	printf '%s\n' "release-dispatch: started skills-update in $$total repositories for $$tag."
 
-# agent-test belongs to this collection only. It gives five tasks to a real
+# agent-test belongs to this collection only. It gives six tasks to a real
 # agent and checks what the agent leaves behind, such as a commit or a changed
 # file. It uses the skills of the working copy. Each run costs tokens, so it
 # runs only when the owner asks for it, and no gate and no CI job runs it. The
@@ -177,7 +177,7 @@ RUNS ?= 1
 .PHONY: agent-test
 
 # help-group: Gates
-agent-test: ## Give five tasks to a real agent and check that it follows the skills. Costs tokens. CASE= and RUNS= select
+agent-test: ## Give six tasks to a real agent and check that it follows the skills. Costs tokens. CASE= and RUNS= select
 	@set -eu; \
 	if [ -z "$${CLAUDE_CODE_OAUTH_TOKEN:-}$${ANTHROPIC_API_KEY:-}" ]; then printf '%s\n' "agent-test: set CLAUDE_CODE_OAUTH_TOKEN (from claude setup-token) or ANTHROPIC_API_KEY. Nothing ran." >&2; exit 1; fi; \
 	mkdir -p $(AGENT_TEST_OUT); \

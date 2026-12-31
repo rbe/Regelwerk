@@ -15,9 +15,10 @@ This skill updates one component to a newer version in one slice. A component is
 3. Read the release notes between the two versions. List each breaking change that the project uses.
 4. If the installed language skill of the component has the file `upgrade.md` in its `references` folder, read that file for the files, the commands, and the known traps of that environment.
 5. Run the gates before the change. Keep the result as the baseline.
-6. Change the one pin, at each place where it stands. If a lock file changes, use the Make target that `upgrade.md` names.
-7. Run the gates again. Compare the result with the baseline.
-8. Ask `r-record` for the history file. Give it the old version, the new version, the breaking changes, and the gate results before and after.
+6. If `r-plan` did not write a history file, create the branch and ask `r-record` for the file. Its Plan section names the old and the new version, the breaking changes, `- size: normal, because it changes a dependency.`, and `- boundary: <which parts use the component>.`
+7. Change the one pin, at each place where it stands. If a lock file changes, use the Make target that `upgrade.md` names.
+8. Run the gates again. Compare the result with the baseline.
+9. Ask `r-record` to write the Develop section with the gate results before and after.
 </steps>
 
 <rules>

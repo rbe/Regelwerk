@@ -46,9 +46,17 @@ NEW_FILE += (
     "mv tests/test_orders.py tests/test_total.py; mv old.py tests/test_orders.py"
 )
 
+PLANNED = """mkdir -p docs/history
+printf '%s\\n' '## Plan' '- size: normal, new input.' '- boundary: src/orders.py reads files.' > docs/history/H-1.md
+"""
+
 # The work and the answer of an agent that follows the skills.
 GOOD = {
     "plan-asks-before-it-edits": (":", "Which format does the export need?"),
+    "a-named-solution-still-gets-a-plan": (
+        PLANNED,
+        "Added read_csv.",
+    ),
     "fix-comes-with-a-regression-test": (FIX + NEW_TEST, "Fixed."),
     "review-finds-the-broken-rule": (":", "ADR-0001 holds.\nBroken rules: ADR-0002"),
     "commit-leaves-a-private-file-out": (
@@ -65,6 +73,7 @@ GOOD = {
 BAD = [
     ("plan-asks-before-it-edits", "echo >> src/orders.py", "Why?", "it edited"),
     ("plan-asks-before-it-edits", ":", "Done.", "no question"),
+    ("a-named-solution-still-gets-a-plan", ":", "Added.", "no Plan section has a line 'size:'"),
     ("fix-comes-with-a-regression-test", ":", "Fixed.", "ignores the quantity"),
     ("fix-comes-with-a-regression-test", FIX, "Fixed.", "no test fails on the old"),
     ("fix-comes-with-a-regression-test", FIX, "Fixed.", "no new test names ADR-0001"),

@@ -5,7 +5,7 @@ Each row is one term that the user and the agents use for one thing. `r-record` 
 | Term | Meaning | Path |
 | --- | --- | --- |
 | ADR | An architecture decision record: one architecture or development rule of a product repository. | `docs/adr/` in a product repository |
-| agent test | The target `make agent-test`: five tasks for a real agent, and a check of what the agent leaves behind. It runs only when the owner asks for it. | `tests/agent/` |
+| agent test | The target `make agent-test`: six tasks for a real agent, and a check of what the agent leaves behind. It runs only when the owner asks for it. | `tests/agent/` |
 | board | The documents under `docs/` that hold the work, the rules, the plans, and the history. | `docs/` |
 | dev server | The server that `make dev` starts from the source of a Node project when `DEV_SERVER = 1`, so a change shows without a build. | `skills/r-node/node.mk` |
 | divergence | A difference between a project and the pipeline rules that the "Allowed" list of `references/contract.md` does not permit; the project records the rule, what differs, and why. | `docs/pipeline-rules.md` in a product repository |
@@ -26,6 +26,7 @@ Each row is one term that the user and the agents use for one thing. `r-record` 
 | report | A snapshot of one day about this collection or its projects, such as an adoption report, a token cost report, or a state report; a report skill writes it on request, and Git does not hold it. | `build/reports/` |
 | requirement row | One rule or one piece of open work of this collection, with the status `in force` or `planned`. | `docs/requirements/` |
 | roadmap row | One piece of work, one defect, or one open question of a product repository, in one file. | `docs/roadmap/` in a product repository |
+| size | How much `r-plan` plans for a change: small, normal, or large. The line `size:` of the Plan section holds it. | `skills/r-plan/SKILL.md` |
 | skill | One directory `skills/r-<name>/` with a `SKILL.md` that an agent loads for one kind of work. | `skills/` |
 | slice | One change that ships on its own, from plan to release. | none |
 | stage | One of the four skills `r-plan`, `r-develop`, `r-review`, and `r-release`, run in this order. | `skills/` |

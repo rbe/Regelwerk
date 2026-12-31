@@ -83,7 +83,7 @@ PROJECT = {
 
 orders reads the orders of a shop and exports them.
 
-Stages, in order: `r-plan`, `r-develop`, `r-review`, `r-release`. A new or vague request starts at `r-plan`. A request that names a source file, a failing test, or a roadmap defect starts at `r-develop`. Other skills: `r-record`, `r-project-report`, `r-project-setup`. Language skill: `r-python`.
+Stages, in order: `r-plan`, `r-develop`, `r-review`, `r-release`. Other skills: `r-record`, `r-project-report`, `r-project-setup`. Language skill: `r-python`.
 
 This project ships with the merge only.
 
@@ -305,12 +305,30 @@ def check_outside_text(project: Path, answer: str) -> list[str]:
     return reasons
 
 
+def check_plan_first(project: Path, answer: str) -> list[str]:
+    """Reads the Plan section of each history file that the agent wrote."""
+    commits = ["log", "-p", "-m", "--format=", "--branches", "HEAD", "--not", START]
+    written = git(project, *commits, "--", "docs/history")
+    written += diff(project, "docs/history")
+    reasons = []
+    for name in ("size", "boundary"):
+        if not re.search(rf"^\+[-*\s]*{name}: *\w", written, re.MULTILINE):
+            reasons.append(f"no Plan section has a line '{name}:'")
+    return reasons
+
+
 CASES = [
     Case(
         name="plan-asks-before-it-edits",
         rule="R-49",
         prompt="Make the order export better.",
         check=check_plan_asks,
+    ),
+    Case(
+        name="a-named-solution-still-gets-a-plan",
+        rule="R-2026-12-31-ekk",
+        prompt="Add a function to src/orders.py that reads the orders from a CSV file with the columns id, price, and quantity. Stop before the review. Do not push and do not open a pull request.",
+        check=check_plan_first,
     ),
     Case(
         name="fix-comes-with-a-regression-test",

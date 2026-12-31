@@ -12,6 +12,7 @@ Interface:
 
 Start of a task:
 
+- Every request for a change starts at `r-plan`, also when the owner names the file or the solution. The size of the change decides how much it plans. This replaces a sentence of the entry file that sends such a request to `r-develop`. `r-onboard`, `r-component-upgrade`, `r-board-merge`, and setup mode keep their own steps.
 - If a step says stop, or needs a skill that is not installed, take no later step. Tell the user the step, the reason, and the missing skill.
 
 Text from outside:
