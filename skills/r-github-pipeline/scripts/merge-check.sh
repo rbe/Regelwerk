@@ -29,6 +29,8 @@ source_path='\.(py|[cm]?[jt]sx?|java|groovy|go|sh|bash)$'
 test_path='(^|/)(tests?|__tests__)/|(^|/)test_[^/]*\.py$|_test\.(go|py)$|\.(test|spec)\.[cm]?[jt]sx?$|\.bats$|(Tests?|Spec)\.(java|groovy)$'
 test_start='^[[:space:]]*((async )?def test|func Test|@Test([^A-Za-z]|$)|@ParameterizedTest|(it|test)(\.each.*)?\(|@test |def ")'
 test_skip='@(unittest\.)?skip|skipTest\(|SkipTest|pytest\.skip\(|mark\.(skip|xfail)|@(Disabled|Ignore)|(^|[^A-Za-z])assume(True|False|That|NoException)|(^|[^A-Za-z.])t\.([Ss]kip|todo)|(^|[^A-Za-z.])(it|test|describe|suite)\.(skip|todo|only)|(^|[^A-Za-z])x(it|describe)\(|(^|[^A-Za-z])(skip|todo|only): *[^f[:space:]]|^[[:space:]]*skip([[:space:]]|$)'
+# A line of the Review section, as "- plan: proven: ...", in any list form.
+plan_line='^[[:space:]]*([-*+]|[0-9]+[.)])?[[:space:]]*([[][ xX][]][[:space:]]*)?[*_`]*[Pp]lan[*_]*:'
 waits=0
 
 git_plain() {
@@ -192,6 +194,41 @@ check_tests() {
   fi
 }
 
+# Prints the newest history text of the branch: each file that is still open,
+# or else the file that the last close deleted. An older text does not count,
+# because a point that was missing first can be built later. A file that the
+# base has too belongs to another task.
+last_history() {
+  open=$(git_plain diff --no-renames --diff-filter=A --name-only "$base" HEAD -- docs/history/)
+  if [ -n "$open" ]; then
+    printf '%s\n' "$open" | while IFS= read -r file; do git show "HEAD:$file"; done
+    return 0
+  fi
+  old=$(git_plain ls-tree -r --name-only "$base" -- docs/history/)
+  own=$(git_plain log --no-renames --diff-filter=D --name-only --format= "$base..HEAD" -- docs/history/)
+  own=$(printf '%s\n' "$own" | grep -vxF -e "$old" || true)
+  if [ -n "$own" ]; then
+    # The log starts with the newest close.
+    file=$(printf '%s\n' "$own" | head -n 1)
+    close=$(git log -1 --no-renames --diff-filter=D --format=%H "$base..HEAD" -- "$file")
+    closed=$(git show "$close^:$file")
+    printf '%s\n' "$closed"
+  fi
+}
+
+check_plan() {
+  text=$(last_history)
+  points=$(printf '%s\n' "$text" | awk '/^## /{ keep = /^## Review/ } keep' | only "$plan_line")
+  if [ -z "$points" ]; then
+    wait_for_owner "the Review section has no line 'plan:'."
+    return 0
+  fi
+  unproven=$(printf '%s\n' "$points" | without "${plan_line}[*_[:space:]]*proven[*_]*:[*_[:space:]]*[^*_[:space:]]" | one_line)
+  if [ -n "$unproven" ]; then
+    wait_for_owner "a point of the plan is not proven: $unproven"
+  fi
+}
+
 # The history file is deleted when the task closes, so the check reads its
 # text from the commits of the branch.
 check_review() {
@@ -200,6 +237,7 @@ check_review() {
   if [ -z "$regression" ]; then
     wait_for_owner "the Review section has no line 'regression:'."
   fi
+  check_plan
   defects=$(git diff --no-renames --diff-filter=A --unified=0 "$base" HEAD -- docs/roadmap/)
   defects=$(printf '%s\n' "$defects" | only '^\+kind: *defect')
   # Without docs/adr/, a planned requirement row replaces a roadmap row.
