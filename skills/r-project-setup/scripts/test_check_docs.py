@@ -241,6 +241,15 @@ class CheckDocsTest(unittest.TestCase):
                     ],
                 )
 
+    def test_the_message_names_the_first_line_of_the_list(self):
+        """id: R-2026-12-31-ycc"""
+        before = "Orders are\nread here.\n\n\n"
+        errors = self.entry_file_errors(
+            before + "Skills:\n`r-plan`, `r-develop`,\n`r-review`, `r-release`."
+        )
+        self.assertEqual(len(errors), 1)
+        self.assertTrue(errors[0].startswith("CLAUDE.md:7: "), errors)
+
     def test_an_entry_file_that_names_a_few_skills_passes(self):
         """id: R-2026-12-31-ycc"""
         for paragraph in (

@@ -14,6 +14,7 @@ proposals: []
 `make check-docs` fails in a project when its `CLAUDE.md` lists the stages or the skills again. Out of scope: a copied rule that names no skill, which report mode of `r-project-setup` finds, and a release.
 
 - The owner chose the import of the shared text on 31 December 2026. This check was planned as [R-2026-12-31-ycc](../requirements/project-setup.md#r-2026-12-31-ycc) until each project has deleted its copy.
+- Merge order: the ten pull requests that delete the copies merge first, because this check would stop the update of a project that still has its copy.
 - size: normal, because it changes more than 3 files and more than 50 lines, and it is not expensive to reverse.
 - boundary: `check_docs.py` reads the entry file and writes nothing. `rules.md` alone owns the shared text.
 - A paragraph that names 4 or more different skills is a list. A project fact names one to three skills and passes.

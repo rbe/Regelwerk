@@ -21,7 +21,7 @@ CHECK_DOCS_DIR := $(dir $(lastword $(MAKEFILE_LIST)))
 .PHONY: check-docs
 
 # help-group: Gates
-check-docs: ## Fail when a skill text names a missing path or Make target, or CLAUDE.md does not import the rules
+check-docs: ## Fail when a skill text names a missing path or Make target, or CLAUDE.md does not import the rules or lists the skills
 	$(PYTHON) "$(CHECK_DOCS_DIR)scripts/check_docs.py"
 
 test: check-docs
