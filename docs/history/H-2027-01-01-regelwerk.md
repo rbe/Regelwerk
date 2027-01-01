@@ -1,7 +1,7 @@
 ---
 id: H-2027-01-01-regelwerk
 title: The collection is named Regelwerk
-adrs: [R-2027-01-01-zbm, R-16, R-173, R-175, R-180, R-193, R-199, R-2026-12-14-2n9, R-2026-12-13-3u4]
+adrs: [R-16, R-173, R-175, R-180, R-193, R-199, R-2026-12-14-2n9, R-2026-12-13-3u4]
 skills: [r-plan, r-develop, r-review, r-shell, r-python]
 roadmap: []
 proposals: []
