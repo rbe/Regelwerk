@@ -430,8 +430,8 @@ jobs:
 
   # The merge of a Regelwerk update pull request at the end of its own
   # CI run, and the only place that merges it. It runs only on a branch
-  # regelwerk-vX.Y.Z, after report passed. It needs every job before it,
-  # because make skills-merge-ci reads their results from JOB_RESULTS.
+  # regelwerk-vX.Y.Z or ralfskills-vX.Y.Z, after report passed. It needs
+  # every job before it, because make skills-merge-ci reads their results from JOB_RESULTS.
   # !cancelled() is needed: without a status function, GitHub adds
   # success(), which is false when a job before report was skipped, such
   # as publish-container.

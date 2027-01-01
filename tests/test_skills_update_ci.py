@@ -199,7 +199,8 @@ class SkillsUpdateCi(unittest.TestCase):
             ("regelwerk-v0.10.0", True),
             ("ralfskills-v0.10.0", True),
             ("feature/regelwerk-v0.10.0", False),
-            ("regelwerk", False),
+            ("regelwerk-validation", False),
+            ("regelwerk-v2-draft", False),
         ):
             with self.subTest(branch=branch):
                 self.assertEqual(bool(re.search(pattern, branch)), counts)
@@ -362,10 +363,12 @@ class SkillsUpdateCi(unittest.TestCase):
 
     def test_the_merge_job_on_another_branch_changes_nothing(self):
         """id: R-2026-12-14-2n9"""
-        result = self.merge_ci(open_pr=self.OPEN, GITHUB_REF_NAME="feature")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("no Regelwerk update branch", result.stdout)
-        self.assertEqual(self.calls(), [])
+        for branch in ("feature", "regelwerk-validation", "regelwerk-v2-draft"):
+            with self.subTest(branch=branch):
+                result = self.merge_ci(open_pr=self.OPEN, GITHUB_REF_NAME=branch)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn("no Regelwerk update branch", result.stdout)
+                self.assertEqual(self.calls(), [])
 
 
 if __name__ == "__main__":

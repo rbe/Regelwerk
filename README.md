@@ -169,7 +169,7 @@ The repository of this collection was named `rbe/ralfskills` until v0.52.0. GitH
 
 1. Take a tag after v0.52.0 first. The makefiles of v0.52.0 and older find only the old name, so with the new name `make skills-bump` stops, and the automatic update stops with it. If that happened, write the old name again and run `make skills-bump`.
 2. Change `git: rbe/ralfskills` to `git: rbe/Regelwerk` in `apm.yml`, and run `make apm ARGS='install --force'`.
-3. APM moves the hooks from `.claude/hooks/ralfskills/` to `.claude/hooks/Regelwerk/` and changes their paths in `.claude/settings.json`. Commit `.claude/`, `apm.yml`, and `apm.lock.yaml` together.
+3. APM moves the hooks from `.claude/hooks/ralfskills/` to `.claude/hooks/Regelwerk/` and changes their paths in `.claude/settings.json`. Change the old path in each other file that names it, such as `CLAUDE.md`. Commit `.claude/`, `apm.yml`, and `apm.lock.yaml` together.
 
 ### Automatic update
 
@@ -340,7 +340,7 @@ The collection ships four hooks. Claude Code runs them before each Bash command 
 - `block-hook-bypass.sh` refuses `git push --no-verify`, `git commit --no-verify` or `-n`, and a command that sets `core.hooksPath`, also behind `env`, in `sh -c`, or in quotes. These skip the pre-push hook of [R-127](docs/requirements/project-setup.md#r-127). The owner can still use them in a terminal.
 - `block-destructive-git.sh` refuses a Git command that destroys work: `git reset --hard`, `git clean -f`, and `git push` with `--force`, `--mirror`, or a refspec such as `+main`. A dry run passes. `git reset --keep` passes, because it stops before it loses a change. `git push --force-with-lease` passes, because it stops when the remote has a commit that the last fetch did not see. The owner can still use the refused commands in a terminal.
 
-`hooks/r-guards.json` names the scripts in `hooks/scripts/`. `apm install` copies `hooks/` to `.claude/hooks/Regelwerk/hooks/`, named after the repository in `apm.yml`, and adds the hooks to `.claude/settings.json`. It keeps the other settings of the file. It also writes `.claude/apm-hooks.json`, its record of the hooks it added. That was tested with APM 0.36.1 in a sample project that installed only `r-record` and `r-shell`: the hooks came with them. Commit `.claude/hooks/`, `.claude/settings.json`, and `.claude/apm-hooks.json` with `.claude/skills/`.
+`hooks/r-guards.json` names the scripts in `hooks/scripts/`. `apm install` copies `hooks/` to `.claude/hooks/Regelwerk/hooks/` and adds the hooks to `.claude/settings.json`. It keeps the other settings of the file. It also writes `.claude/apm-hooks.json`, its record of the hooks it added. That was tested with APM 0.36.1 in a sample project that installed only `r-record` and `r-shell`: the hooks came with them. APM names the folder after the repository in `apm.yml`. That was tested with APM 0.39.4. Commit `.claude/hooks/`, `.claude/settings.json`, and `.claude/apm-hooks.json` with `.claude/skills/`.
 
 The scripts need only POSIX `sh`, `awk`, `grep`, and `sed`. They need no `jq`. If the hook input has no command, a script exits 2. Claude Code then blocks the command and shows the message, so a changed input format does not switch the guard off without a sign.
 

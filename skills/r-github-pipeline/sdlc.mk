@@ -301,6 +301,9 @@ ci-scope: ## Match CI: print board-only=true when the push changes only board fi
 # skills-update-ci is the nightly update of the skills (R-175, R-183). It
 # opens a pull request for a new tag. It merges nothing: skills-merge-ci
 # does that. references/makefile.md of this skill states the rules in full.
+# SKILLS_BRANCH_RE matches the whole name of an update branch, so a branch
+# such as regelwerk-v2-draft is none. jq and grep -E both read it.
+SKILLS_BRANCH_RE = ^(regelwerk|ralfskills)-v[0-9]+[.][0-9]+[.][0-9]+$$
 # help-group: Delivery
 skills-update-ci: ## Match CI: open a Regelwerk update pull request for a new tag, unless one is open
 	@set -eu; \
@@ -309,7 +312,7 @@ skills-update-ci: ## Match CI: open a Regelwerk update pull request for a new ta
 	if [ "$$current" != "$$def" ]; then echo "skills-update-ci: the branch is '$$current'. The target runs on the default branch $$def only. Nothing changed."; exit 0; fi; \
 	$(SDLC_GH_REPO); \
 	$(THIS_MAKE) --no-print-directory gh-image; \
-	open=$$($(GH) api "repos/$$repo/pulls?state=open&per_page=100" --jq '[.[] | select(.head.ref | test("^(regelwerk|ralfskills)-v"))] | .[0].html_url // empty'); \
+	open=$$($(GH) api "repos/$$repo/pulls?state=open&per_page=100" --jq '[.[] | select(.head.ref | test("$(SKILLS_BRANCH_RE)"))] | .[0].html_url // empty'); \
 	if [ -n "$$open" ]; then echo "skills-update-ci: $$open is open. It merges at the end of its own CI run, or it waits for a human. Nothing changed."; exit 0; fi; \
 	$(SKILLS_UPDATE_OPEN)
 
@@ -326,7 +329,7 @@ skills-merge-ci: ## Match CI: merge the Regelwerk update pull request of this br
 	def="$${SDLC_DEFAULT_BRANCH:-$(DEFAULT_BRANCH)}"; \
 	branch="$${GITHUB_REF_NAME:-$$(git rev-parse --abbrev-ref HEAD)}"; \
 	sha="$${GITHUB_SHA:-$$(git rev-parse HEAD)}"; \
-	case "$$branch" in regelwerk-v*|ralfskills-v*) ;; *) stay "the branch '$$branch' is no Regelwerk update branch." ;; esac; \
+	printf '%s\n' "$$branch" | grep -Eq '$(SKILLS_BRANCH_RE)' || stay "the branch '$$branch' is no Regelwerk update branch."; \
 	if [ "$${SKILLS_AUTO_MERGE:-}" = false ]; then stay "$$branch waits for a human, because SKILLS_AUTO_MERGE is false."; fi; \
 	if [ -z "$${JOB_RESULTS:-}" ]; then stay "JOB_RESULTS is empty, so the workflow is older than the skills. Run make workflow-sync."; fi; \
 	for result in $$JOB_RESULTS; do \
@@ -368,14 +371,14 @@ if [ "$$before" = "$$after" ]; then exit 0; fi; \
 branch="regelwerk-$$after"; \
 git checkout -b "$$branch"; \
 $(THIS_MAKE) --no-print-directory workflow-sync; \
-body="The pin of rbe/Regelwerk in apm.yml moved from $$before to $$after. make skills-update-ci opened this pull request. It merges at the end of its CI run when every job passed, unless the repository variable SKILLS_AUTO_MERGE is false."; \
+body="The pin of Regelwerk in apm.yml moved from $$before to $$after. make skills-update-ci opened this pull request. It merges at the end of its CI run when every job passed, unless the repository variable SKILLS_AUTO_MERGE is false."; \
 paths=""; for p in apm.yml apm.lock.yaml .claude; do if [ -e "$$p" ]; then paths="$$paths $$p"; fi; done; \
 if [ -n "$$(git status --porcelain -- .github/workflows)" ] && [ "$${SKILLS_TOKEN_SET:-}" != true ]; then \
   git checkout -- .github/workflows; \
   body=$$(printf '%s\n\nworkflow-sync: pending\n\nThe template of the workflow changed, and the repository secret SKILLS_TOKEN is not set. A human runs make workflow-sync on this branch and pushes.' "$$body"); \
 elif [ -d .github/workflows ]; then paths="$$paths .github/workflows"; fi; \
 git add -A -- $$paths; \
-git -c user.name='$(BOT_NAME)' -c user.email='$(BOT_EMAIL)' commit -q -m "Update Regelwerk to $$after" -m "The pin of rbe/Regelwerk in apm.yml moved from $$before to $$after."; \
+git -c user.name='$(BOT_NAME)' -c user.email='$(BOT_EMAIL)' commit -q -m "Update Regelwerk to $$after" -m "The pin of Regelwerk in apm.yml moved from $$before to $$after."; \
 git push --force origin "$$branch"; \
 $(GH) api -X POST "repos/$$repo/pulls" -f title="Update Regelwerk to $$after" -f head="$$branch" -f base="$$def" -f body="$$body" --jq .html_url; \
 $(call SKILLS_UPDATE_START_CI,$$branch,opened the pull request for $$after)
