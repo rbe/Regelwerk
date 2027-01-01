@@ -57,8 +57,8 @@ TOOL_IMAGE_SUM_IGNORE ?= ^version *=
 # later include sets counts, and a second use starts no process. printf
 # adds the image name and the build arguments to the checksum. CI names
 # its cache with this checksum (make tool-image-sum), so the cache of a
-# renamed repository does not load an image with the old name. An empty TOOL_IMAGE_SUM_IGNORE leaves out
-# no line, because grep -Ev '' would leave out every line.
+# renamed repository does not load an image with the old name. An empty
+# TOOL_IMAGE_SUM_IGNORE leaves out no line, because grep -Ev '' would leave out every line.
 TOOL_IMAGE_SUM_NOW = $(shell { cat "$(TOOL_CONTAINERFILE)"; $(if $(strip $(TOOL_IMAGE_INPUTS)),cat $(TOOL_IMAGE_INPUTS)$(if $(TOOL_IMAGE_SUM_IGNORE), | grep -Ev '$(TOOL_IMAGE_SUM_IGNORE)');) printf '%s' '$(TOOL_IMAGE_REPO) $(TOOL_IMAGE_BUILD_ARGS)'; } | cksum | cut -d' ' -f1)
 TOOL_IMAGE_SUM = $(eval TOOL_IMAGE_SUM := $$(TOOL_IMAGE_SUM_NOW))$(TOOL_IMAGE_SUM)
 TOOL_IMAGE_REPO ?= localhost/$(IMAGE_NAME)-tools
