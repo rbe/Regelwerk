@@ -49,6 +49,7 @@ Skill used: r-python for the tests. The run on a product repository updated ever
 - finding, fixed: two rules about a changed test contradicted each other.
 - finding, fixed: the report had no part for the pull requests of a bot.
 - finding, fixed: one sentence had 27 words, and one test line had the id of another row.
+- finding, fixed: the run could end before the small updates, and a new runtime did not lead to a new look at the marks.
 - gates: all six passed. Skipped tests: 0.
 - plan: proven: the result from CI, by `test_upgrade_all_handles_what_a_real_run_met`.
 - plan: proven: the package with no pin and the pull requests of a bot, by the same test.
