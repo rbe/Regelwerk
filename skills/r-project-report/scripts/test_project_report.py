@@ -1923,19 +1923,20 @@ class MakeAndPodmanInterfaceTest(unittest.TestCase):
             "If a check cannot run on this machine, take its result from CI for the"
             " same commit, and write `not run here` into the report.",
             "A package that a Containerfile installs with no version has no pin.",
-            "List also the open pull requests of an update bot, such as Dependabot.",
-            "Start with the runtimes, because a newer runtime allows newer libraries.",
-            "After a new runtime, look up again each version that the old runtime"
-            " blocked.",
+            "- `Pull requests of a bot`: for each one,",
+            "Do a major update of a runtime before all other updates,",
             "An extended support for an old release, such as Debian LTS, is no LTS"
             " line.",
-            "the target is the newest version that the present runtime allows.",
-            "- In a major update, a test may follow the new interface of a library."
-            " Each assertion stays the same.",
+            "the target is the newest version that this runtime allows.",
+            "The one exception is a test in a major update: it may follow the new"
+            " interface of a library, when each assertion stays the same.",
         ):
             self.assertIn(sentence, text)
+
+    def test_component_upgrade_compares_the_old_and_the_new_program(self):
+        """id: R-104"""
         self.assertIn(
-            "run also the old and the new program with the same input",
+            "run also the old and the new program with the same input.",
             self.skill_text("r-component-upgrade"),
         )
 
