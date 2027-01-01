@@ -450,6 +450,8 @@ class MergeCheck(unittest.TestCase):
             "src/e.test.js": "test('x', { skip: flaky }, () => {});\n",
             "src/f.test.js": "test('x', { 'skip': true }, () => {});\n",
             "src/test/groovy/ATest.groovy": "@Test\nvoid x() { run(skip: true) }\n",
+            "Tests/ATests/ATests.swift": '@Test(.disabled("later")) func x() {}\n',
+            "Tests/ATests/BTests.swift": 'func testX() throws { throw XCTSkip("x") }\n',
         }
         for name, text in cases.items():
             with self.subTest(name=name):

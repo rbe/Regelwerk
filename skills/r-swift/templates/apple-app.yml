@@ -1,0 +1,40 @@
+# Builds the app of a Swift project with Xcode on a macOS runner. Every
+# gate stays in ci.yml and runs in a Linux container. This file is the same
+# in every project: .github/workflows/apple-app.yml is a copy of it, and
+# make workflow-sync writes the copy. It is the one workflow that runs a
+# host target, and app-build is the one target that it runs. The build
+# signs nothing, so the job has no secret. It runs only when a file of the
+# app or of the package changes, because GitHub counts a macOS minute of a
+# private repository many times over.
+
+name: Apple app
+
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - "**.swift"
+      - "**.xcodeproj/**"
+      - "**.xcassets/**"
+      - "**.xcstrings"
+      - "**.plist"
+      - "**.entitlements"
+      - "Package.resolved"
+      - "Makefile"
+      - ".github/workflows/apple-app.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apple-app-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app-build:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: make app-build

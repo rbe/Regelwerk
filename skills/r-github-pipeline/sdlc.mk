@@ -389,10 +389,9 @@ endef
 # help-group: Delivery
 workflow-sync: ## Copy the workflow templates to .github/workflows, for each file that exists there
 	@set -eu; \
-	for name in ci.yml publish-client.yml; do \
-	  file=".github/workflows/$$name"; \
-	  tpl="$(SDLC_MK_DIR)templates/$$name"; \
-	  if [ ! -f "$$file" ]; then continue; fi; \
+	for tpl in "$(SDLC_MK_DIR)templates/ci.yml" "$(SDLC_MK_DIR)templates/publish-client.yml" "$(SDLC_MK_DIR)../r-swift/templates/apple-app.yml"; do \
+	  file=".github/workflows/$${tpl##*/}"; \
+	  if [ ! -f "$$file" ] || [ ! -f "$$tpl" ]; then continue; fi; \
 	  if cmp -s "$$tpl" "$$file"; then echo "workflow-sync: $$file is equal to its template."; continue; fi; \
 	  cp "$$tpl" "$$file"; \
 	  echo "workflow-sync: $$file is now a copy of its template."; \

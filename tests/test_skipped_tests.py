@@ -29,6 +29,8 @@ OUTPUTS = {
     "Jest": "Test Suites: 1 passed, 1 total\nTests:       1 skipped, 1 passed, 2 total\n",
     "bats": "1..2\nok 1 a\nok 2 b # skip no container\n",
     "bats on a terminal": " - b (skipped: no container)\n\n2 tests, 0 failures, 1 skipped\n",
+    "swift test": "Test Case 'OldTests.testSkip' skipped (0.0 seconds)\nTest Suite 'All tests' passed at 2027-01-01 18:16:57.479\n\t Executed 2 tests, with 1 test skipped and 0 failures (0 unexpected) in 0.001 (0.001) seconds\n✔ Test run with 1 test in 0 suites passed after 0.001 seconds.\n",
+    "swift test with Swift Testing": '➜ Test later() skipped: "later"\n✔ Test a() passed after 0.001 seconds.\n✔ Test run with 2 tests in 0 suites passed after 0.001 seconds.\n',
     "go test -v": "--- PASS: TestA (0.00s)\n--- SKIP: TestB (0.00s)\nPASS\nok  \tx\t0.003s\n",
 }
 

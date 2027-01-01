@@ -130,7 +130,7 @@ The host needs GNU Make 3.81 or newer, Git, and Podman. It needs no other tool: 
 
 1. It checks that Make, Git, and Podman run on the machine, with `make -f .claude/skills/r-project-setup/doctor.mk doctor`. Once the Makefile has the include, `make doctor` is the same check, and `make setup` runs it first.
 2. It reads the project: the language, the remote, and the tests. It asks you only what the files do not tell, such as how the project ships.
-3. It runs `r-project-setup` in report mode, then in setup mode. Setup mode asks how the project ships, copies the Makefile template of the language, and runs the tooling target of that language: `make node-tooling`, `make python-tooling`, `make jvm-tooling`, `make go-tooling`, or `make shell-tooling`. It writes `CLAUDE.md`, `.editorconfig`, and `.gitignore`, and commits with `.claude/skills/`, `apm.yml`, and `apm.lock.yaml`.
+3. It runs `r-project-setup` in report mode, then in setup mode. Setup mode asks how the project ships, copies the Makefile template of the language, and runs the tooling target of that language: `make node-tooling`, `make python-tooling`, `make jvm-tooling`, `make go-tooling`, `make swift-tooling`, or `make shell-tooling`. It writes `CLAUDE.md`, `.editorconfig`, and `.gitignore`, and commits with `.claude/skills/`, `apm.yml`, and `apm.lock.yaml`.
 4. When the project publishes through GitHub, it runs `r-github-pipeline`: one workflow, a `Containerfile`, and the targets of the pipeline.
 5. It records each rule the project already follows as an ADR or a requirement row, and gives each existing test the `id:` of the row it proves.
 6. It runs every gate. It stops when one fails.
@@ -318,7 +318,7 @@ dependencies:
         - r-upgrade-all           # updates every component, skips what breaks, and reports
         - r-token-cost-report     # counts the tokens an agent reads, on request
         - r-github-pipeline   # when the project publishes through GitHub
-        - r-node              # or r-python, r-jvm, r-go: the language skills the project uses
+        - r-node              # or r-python, r-jvm, r-go, r-swift: the language skills the project uses
         - r-shell
         - r-security
 ```
