@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """The update and merge targets of sdlc.mk against a fake GitHub CLI and a local remote."""
 
+import re
 import shutil
 import tempfile
 import unittest
@@ -16,7 +17,7 @@ APM_YML = "\n".join(
         "version: 1.0.0",
         "dependencies:",
         "  apm:",
-        "    - git: rbe/ralfskills",
+        "    - git: rbe/Regelwerk",
         "      ref: {ref}",
         "      skills:",
         "        - r-plan",
@@ -108,7 +109,7 @@ class SkillsUpdateCi(unittest.TestCase):
         return self.run_target("skills-update-ci", open_pr, checks, **env)
 
     def merge_ci(self, open_pr="", results="success success skipped", **env):
-        env.setdefault("GITHUB_REF_NAME", "ralfskills-v0.10.0")
+        env.setdefault("GITHUB_REF_NAME", "regelwerk-v0.10.0")
         env.setdefault("GITHUB_SHA", "sha7")
         return self.run_target("skills-merge-ci", open_pr, JOB_RESULTS=results, **env)
 
@@ -165,7 +166,7 @@ class SkillsUpdateCi(unittest.TestCase):
 
     def branch_files(self):
         return self.git(
-            self.origin, "show", "--name-only", "--format=", "ralfskills-v0.10.0"
+            self.origin, "show", "--name-only", "--format=", "regelwerk-v0.10.0"
         ).split()
 
     def calls(self):
@@ -190,6 +191,19 @@ class SkillsUpdateCi(unittest.TestCase):
         self.assertEqual(len(self.calls()), 1, self.calls())
         self.assertFalse(self.apm_log.exists())
 
+    def test_an_open_update_branch_of_the_old_or_the_new_name_counts(self):
+        """id: R-175"""
+        self.update(open_pr="https://github.invalid/o/r/pull/7")
+        pattern = re.search(r'\.head\.ref \| test\("([^"]+)"\)', self.calls()[0])[1]
+        for branch, counts in (
+            ("regelwerk-v0.10.0", True),
+            ("ralfskills-v0.10.0", True),
+            ("feature/regelwerk-v0.10.0", False),
+            ("regelwerk", False),
+        ):
+            with self.subTest(branch=branch):
+                self.assertEqual(bool(re.search(pattern, branch)), counts)
+
     def test_only_the_newest_check_run_of_a_name_counts(self):
         """id: R-185"""
         result = self.merge_pull_request(RERUN_PASSED)
@@ -212,16 +226,16 @@ class SkillsUpdateCi(unittest.TestCase):
         result = self.update()
         self.assertEqual(result.returncode, 0, result.stderr)
         branches = self.git(self.origin, "branch", "--format=%(refname:short)")
-        self.assertIn("ralfskills-v0.10.0", branches)
+        self.assertIn("regelwerk-v0.10.0", branches)
         subject = self.git(
-            self.origin, "log", "-1", "--format=%s%n%an", "ralfskills-v0.10.0"
+            self.origin, "log", "-1", "--format=%s%n%an", "regelwerk-v0.10.0"
         )
         self.assertEqual(
             subject.splitlines(),
-            ["Update RalfSkills to v0.10.0", "github-actions[bot]"],
+            ["Update Regelwerk to v0.10.0", "github-actions[bot]"],
         )
         files = self.git(
-            self.origin, "show", "--name-only", "--format=", "ralfskills-v0.10.0"
+            self.origin, "show", "--name-only", "--format=", "regelwerk-v0.10.0"
         ).split()
         self.assertIn("apm.yml", files)
         self.assertIn("apm.lock.yaml", files)
@@ -232,12 +246,12 @@ class SkillsUpdateCi(unittest.TestCase):
             if "-X POST" in c and c.endswith(("--jq .html_url",))
         ]
         self.assertEqual(len(pulls), 1, self.calls())
-        self.assertIn("title=Update RalfSkills to v0.10.0", pulls[0])
-        self.assertIn("head=ralfskills-v0.10.0", pulls[0])
+        self.assertIn("title=Update Regelwerk to v0.10.0", pulls[0])
+        self.assertIn("head=regelwerk-v0.10.0", pulls[0])
         self.assertIn("base=main", pulls[0])
         dispatches = self.dispatches()
         self.assertEqual(len(dispatches), 1, dispatches)
-        self.assertIn("ref=ralfskills-v0.10.0", dispatches[0])
+        self.assertIn("ref=regelwerk-v0.10.0", dispatches[0])
         self.assertIn("inputs[job]=report", dispatches[0])
         self.assertFalse(self.merged())
 
@@ -265,7 +279,7 @@ class SkillsUpdateCi(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn(".github/workflows/ci.yml", self.branch_files())
         workflow = self.git(
-            self.origin, "show", "ralfskills-v0.10.0:.github/workflows/ci.yml"
+            self.origin, "show", "regelwerk-v0.10.0:.github/workflows/ci.yml"
         )
         self.assertTrue(workflow.startswith("# One pipeline, changed by the new tag."))
         self.assertEqual(self.dispatches(), [], self.calls())
@@ -323,6 +337,12 @@ class SkillsUpdateCi(unittest.TestCase):
         self.assertIn("ref=main", dispatches[0])
         self.assertIn("inputs[job]=report", dispatches[0])
 
+    def test_the_ci_run_of_an_update_branch_with_the_old_name_merges_too(self):
+        """id: R-2026-12-14-2n9"""
+        result = self.merge_ci(open_pr=self.OPEN, GITHUB_REF_NAME="ralfskills-v0.10.0")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(self.merged(), self.calls())
+
     def test_the_merge_job_leaves_the_pull_request_to_a_human(self):
         """id: R-2026-12-14-2n9"""
         for text, args in (
@@ -344,7 +364,7 @@ class SkillsUpdateCi(unittest.TestCase):
         """id: R-2026-12-14-2n9"""
         result = self.merge_ci(open_pr=self.OPEN, GITHUB_REF_NAME="feature")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("no RalfSkills update branch", result.stdout)
+        self.assertIn("no Regelwerk update branch", result.stdout)
         self.assertEqual(self.calls(), [])
 
 

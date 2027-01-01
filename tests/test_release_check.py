@@ -35,7 +35,7 @@ class ReleaseCheck(support.CollectionRepository):
 
     def test_a_release_pull_request_with_only_the_version_passes(self):
         """id: R-205"""
-        self.write("apm.yml", "name: ralfskills\nversion: 0.37.0\n")
+        self.write("apm.yml", "name: regelwerk\nversion: 0.37.0\n")
         self.commit("apm.yml")
         result = self.release_check()
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -43,7 +43,7 @@ class ReleaseCheck(support.CollectionRepository):
 
     def test_a_release_pull_request_with_a_note_file_fails(self):
         """id: R-205"""
-        self.write("apm.yml", "name: ralfskills\nversion: 0.37.0\n")
+        self.write("apm.yml", "name: regelwerk\nversion: 0.37.0\n")
         self.write("docs/releases/v0.37.0.md", "# v0.37.0\n")
         self.commit("apm.yml", "docs/releases")
         result = self.release_check()
@@ -52,7 +52,7 @@ class ReleaseCheck(support.CollectionRepository):
 
     def test_a_change_that_also_raises_the_version_fails_and_names_the_file(self):
         """id: R-205"""
-        self.write("apm.yml", "name: ralfskills\nversion: 0.37.0\n")
+        self.write("apm.yml", "name: regelwerk\nversion: 0.37.0\n")
         self.write("skills/r-plan/NOTE.md", "A change.\n")
         self.commit("apm.yml", "skills/r-plan/NOTE.md")
         result = self.release_check()
@@ -62,7 +62,7 @@ class ReleaseCheck(support.CollectionRepository):
 
     def test_the_default_branch_after_the_merge_passes(self):
         """id: R-205"""
-        self.write("apm.yml", "name: ralfskills\nversion: 0.37.0\n")
+        self.write("apm.yml", "name: regelwerk\nversion: 0.37.0\n")
         self.commit("apm.yml")
         self.git("checkout", "-q", "main")
         self.git("merge", "-q", "--no-edit", "change")

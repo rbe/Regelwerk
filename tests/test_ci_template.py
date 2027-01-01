@@ -77,7 +77,12 @@ class WorkflowTemplate(unittest.TestCase):
         self.assertEqual(set(needs), set(self.jobs) - {"skills-update", "skills-merge"})
         condition = " ".join(if_line(job).replace(">-", "").split())
         self.assertTrue(condition.startswith("!cancelled() && "), condition)
-        self.assertIn("startsWith(github.ref_name, 'ralfskills-v')", condition)
+        # A makefile of v0.52.0 or older opens the branch ralfskills-vX.Y.Z.
+        self.assertIn(
+            "&& (startsWith(github.ref_name, 'regelwerk-v')"
+            " || startsWith(github.ref_name, 'ralfskills-v')) &&",
+            condition,
+        )
         self.assertIn("needs.report.result == 'success'", condition)
         self.assertIn(
             "(github.event_name == 'push' || inputs.job == 'report')", condition
@@ -224,7 +229,7 @@ class WorkflowTemplate(unittest.TestCase):
         """id: R-193"""
         env = self.text.split("\njobs:\n")[0]
         self.assertIn(
-            "TOOL_IMAGE_TAR: /home/runner/.cache/ralfskills/tool-image.tar", env
+            "TOOL_IMAGE_TAR: /home/runner/.cache/regelwerk/tool-image.tar", env
         )
         self.assertEqual(self.text.count("run: make tool-image-sum\n"), 1)
         setup = self.jobs["setup"]

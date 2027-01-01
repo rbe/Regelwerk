@@ -148,7 +148,7 @@ class TargetLogTest(unittest.TestCase):
     def test_a_target_inside_a_logged_target_of_another_project_keeps_its_own_log(self):
         """id: R-206"""
         root = self.project(["LINT_CMD = @echo own-output"])
-        result = self.make(root, "lint", RALFSKILLS_LOG="/other/build/logs/test.log")
+        result = self.make(root, "lint", REGELWERK_LOG="/other/build/logs/test.log")
         self.assertEqual(result.returncode, 0, result.stderr)
         log = (root / "build" / "logs" / "lint.log").read_text(encoding="utf-8")
         self.assertEqual(log, "own-output\n")
