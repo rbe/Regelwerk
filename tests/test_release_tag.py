@@ -94,7 +94,7 @@ class ReleaseTag(support.CollectionRepository):
 
     def test_an_apm_yml_without_a_version_stops_the_target(self):
         """id: R-182"""
-        (self.repo / "apm.yml").write_text("name: ralfskills\n", encoding="utf-8")
+        (self.repo / "apm.yml").write_text("name: regelwerk\n", encoding="utf-8")
         self.commit_release("no version")
         result = self.release_tag()
         self.assertNotEqual(result.returncode, 0)

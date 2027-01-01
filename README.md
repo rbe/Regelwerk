@@ -1,4 +1,4 @@
-# ralfskills
+# Regelwerk
 
 Skills for [Microsoft APM](https://github.com/microsoft/apm). This repository is a [skill collection](https://microsoft.github.io/apm/reference/package-types/#skill-collection-skillsnameskillmd): each skill is `skills/r-<name>/SKILL.md`. There is no `SKILL.md` at the repository root, so APM does not treat the repository as one skill.
 
@@ -163,9 +163,17 @@ To take a newer version:
 
 APM 0.36.1 does not overwrite a skill file that a person changed in `.claude/skills/`. If such a file exists, `make skills-update` fails and names the file. Restore the file with `git restore <file>`, then run the target again. The target can also refuse when `.claude/skills/` holds files that APM did not install. APM calls them unmanaged. Run `make apm ARGS='install --force'`. That overwrites those files with the files of the collection. Keep project rules in a project skill or in `CLAUDE.md`, not in an installed file. A new Makefile template does not change the `Makefile` of the project. Run `r-project-setup` in report mode to see what a new version adds.
 
+### From rbe/ralfskills to rbe/Regelwerk
+
+The repository of this collection was named `rbe/ralfskills` until v0.52.0. GitHub and APM follow the old name, so an `apm.yml` with the old name still installs and updates. To change the name in a project:
+
+1. Take a tag after v0.52.0 first. The makefiles of v0.52.0 and older find only the old name, so with the new name `make skills-bump` stops, and the automatic update stops with it. If that happened, write the old name again and run `make skills-bump`.
+2. Change `git: rbe/ralfskills` to `git: rbe/Regelwerk` in `apm.yml`, and run `make apm ARGS='install --force'`.
+3. APM moves the hooks from `.claude/hooks/ralfskills/` to `.claude/hooks/Regelwerk/` and changes their paths in `.claude/settings.json`. Change the old path in each other file that names it, such as `CLAUDE.md`. Commit `.claude/`, `apm.yml`, and `apm.lock.yaml` together.
+
 ### Automatic update
 
-A project that publishes through GitHub follows the newest tag without a person. The job `skills-update` of `ci.yml` runs `make skills-update-ci` every night at 05:17 UTC, and on `workflow_dispatch` with the job `skills-update`. It opens the pull request `Update RalfSkills to vX.Y.Z` when a newer tag exists. The job `skills-merge` merges that pull request at the end of its own CI run when every job passed, so the merge does not wait for the next scheduled run. The owner of a project does 3 things once:
+A project that publishes through GitHub follows the newest tag without a person. The job `skills-update` of `ci.yml` runs `make skills-update-ci` every night at 05:17 UTC, and on `workflow_dispatch` with the job `skills-update`. It opens the pull request `Update Regelwerk to vX.Y.Z` when a newer tag exists. The job `skills-merge` merges that pull request at the end of its own CI run when every job passed, so the merge does not wait for the next scheduled run. The owner of a project does 3 things once:
 
 - Turn on the repository setting "Allow GitHub Actions to create and approve pull requests".
 - Optional: add the repository secret `SKILLS_TOKEN`, a fine-grained token with Contents, Pull requests, Actions, and Workflows read and write. Without it, a change of the workflow template waits for a person.
@@ -233,7 +241,7 @@ The workflow of `r-github-pipeline` runs on a push to any branch. Its `setup` jo
    git push -u origin claude/framework-test
    ```
 
-2. Install the branch of the collection on the work branch. APM reads the branch from GitHub, so push that branch of the collection first. Set `ref: <branch of the collection>` under the `git: rbe/ralfskills` line of `apm.yml`. Then run:
+2. Install the branch of the collection on the work branch. APM reads the branch from GitHub, so push that branch of the collection first. Set `ref: <branch of the collection>` under the `git: rbe/Regelwerk` line of `apm.yml`. Then run:
 
    ```sh
    make skills-update DRY_RUN=1
@@ -291,7 +299,7 @@ targets:
   - claude
 dependencies:
   apm:
-    - git: rbe/ralfskills
+    - git: rbe/Regelwerk
       # ref: <tag or commit>   pins the version
       skills:
         - r-plan
@@ -321,7 +329,7 @@ A Make-only repository leaves `r-github-pipeline` out.
 
 `apm install` does not write `CLAUDE.md`. `apm compile` for the target `claude` keeps a `CLAUDE.md` that a person wrote and prints a warning. That was tested with APM 0.36.1. `r-project-setup` owns the entry file. APM adds `apm_modules/` to `.gitignore`. It also creates `.apm-local/`, which has its own `.gitignore`.
 
-`make skills-install` installs the skills that `apm.yml` names. `make apm ARGS='...'` is a one-off APM command in Podman. Install one skill with `make apm ARGS='install rbe/ralfskills --skill r-go'`. Repeat the flag to add another. `make apm ARGS="install rbe/ralfskills --skill '*'"` installs every skill again.
+`make skills-install` installs the skills that `apm.yml` names. `make apm ARGS='...'` is a one-off APM command in Podman. Install one skill with `make apm ARGS='install rbe/Regelwerk --skill r-go'`. Repeat the flag to add another. `make apm ARGS="install rbe/Regelwerk --skill '*'"` installs every skill again.
 
 ## Guard hooks
 
@@ -332,7 +340,7 @@ The collection ships four hooks. Claude Code runs them before each Bash command 
 - `block-hook-bypass.sh` refuses `git push --no-verify`, `git commit --no-verify` or `-n`, and a command that sets `core.hooksPath`, also behind `env`, in `sh -c`, or in quotes. These skip the pre-push hook of [R-127](docs/requirements/project-setup.md#r-127). The owner can still use them in a terminal.
 - `block-destructive-git.sh` refuses a Git command that destroys work: `git reset --hard`, `git clean -f`, and `git push` with `--force`, `--mirror`, or a refspec such as `+main`. A dry run passes. `git reset --keep` passes, because it stops before it loses a change. `git push --force-with-lease` passes, because it stops when the remote has a commit that the last fetch did not see. The owner can still use the refused commands in a terminal.
 
-`hooks/r-guards.json` names the scripts in `hooks/scripts/`. `apm install` copies `hooks/` to `.claude/hooks/ralfskills/hooks/` and adds the hooks to `.claude/settings.json`. It keeps the other settings of the file. It also writes `.claude/apm-hooks.json`, its record of the hooks it added. That was tested with APM 0.36.1 in a sample project that installed only `r-record` and `r-shell`: the hooks came with them. Commit `.claude/hooks/`, `.claude/settings.json`, and `.claude/apm-hooks.json` with `.claude/skills/`.
+`hooks/r-guards.json` names the scripts in `hooks/scripts/`. `apm install` copies `hooks/` to `.claude/hooks/Regelwerk/hooks/` and adds the hooks to `.claude/settings.json`. It keeps the other settings of the file. It also writes `.claude/apm-hooks.json`, its record of the hooks it added. That was tested with APM 0.36.1 in a sample project that installed only `r-record` and `r-shell`: the hooks came with them. APM names the folder after the repository in `apm.yml`. That was tested with APM 0.39.4. Commit `.claude/hooks/`, `.claude/settings.json`, and `.claude/apm-hooks.json` with `.claude/skills/`.
 
 The scripts need only POSIX `sh`, `awk`, `grep`, and `sed`. They need no `jq`. If the hook input has no command, a script exits 2. Claude Code then blocks the command and shows the message, so a changed input format does not switch the guard off without a sign.
 

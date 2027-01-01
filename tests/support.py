@@ -114,7 +114,7 @@ class CollectionRepository(unittest.TestCase):
 
     def write_version(self, version):
         (self.repo / "apm.yml").write_text(
-            f"name: ralfskills\nversion: {version}\n", encoding="utf-8"
+            f"name: regelwerk\nversion: {version}\n", encoding="utf-8"
         )
 
     def commit_release(self, message):

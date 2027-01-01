@@ -44,7 +44,7 @@ class ReleaseDispatch(support.CollectionRepository):
 
     def test_a_tag_on_head_starts_skills_update_on_each_default_branch(self):
         """id: R-188"""
-        self.git("tag", "-a", "v0.30.0", "-m", "RalfSkills v0.30.0")
+        self.git("tag", "-a", "v0.30.0", "-m", "Regelwerk v0.30.0")
         result = self.dispatch()
         self.assertEqual(result.returncode, 0, result.stderr)
         posts = [c for c in self.calls() if c.startswith("api -X POST")]
@@ -63,7 +63,7 @@ class ReleaseDispatch(support.CollectionRepository):
 
     def test_lines_with_carriage_returns_name_each_repository(self):
         """id: R-188"""
-        self.git("tag", "-a", "v0.30.0", "-m", "RalfSkills v0.30.0")
+        self.git("tag", "-a", "v0.30.0", "-m", "Regelwerk v0.30.0")
         result = self.dispatch(repos="o/one\r\no/legacy")
         self.assertEqual(result.returncode, 0, result.stderr)
         posts = [c for c in self.calls() if c.startswith("api -X POST")]
@@ -73,7 +73,7 @@ class ReleaseDispatch(support.CollectionRepository):
 
     def test_the_output_names_no_repository(self):
         """id: R-188"""
-        self.git("tag", "-a", "v0.30.0", "-m", "RalfSkills v0.30.0")
+        self.git("tag", "-a", "v0.30.0", "-m", "Regelwerk v0.30.0")
         result = self.dispatch()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertNotIn("o/one", result.stdout + result.stderr)
@@ -82,7 +82,7 @@ class ReleaseDispatch(support.CollectionRepository):
 
     def test_head_without_the_tag_starts_nothing(self):
         """id: R-188"""
-        self.git("tag", "-a", "v0.29.0", "-m", "RalfSkills v0.29.0")
+        self.git("tag", "-a", "v0.29.0", "-m", "Regelwerk v0.29.0")
         result = self.dispatch()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("HEAD does not carry v0.30.0", result.stdout)
@@ -90,7 +90,7 @@ class ReleaseDispatch(support.CollectionRepository):
 
     def test_no_repositories_or_no_token_starts_nothing_and_says_so(self):
         """id: R-188"""
-        self.git("tag", "-a", "v0.30.0", "-m", "RalfSkills v0.30.0")
+        self.git("tag", "-a", "v0.30.0", "-m", "Regelwerk v0.30.0")
         result = self.dispatch(repos="")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("DISPATCH_REPOS is empty", result.stdout)
@@ -101,7 +101,7 @@ class ReleaseDispatch(support.CollectionRepository):
 
     def test_a_failed_dispatch_fails_after_every_repository_was_tried(self):
         """id: R-188"""
-        self.git("tag", "-a", "v0.30.0", "-m", "RalfSkills v0.30.0")
+        self.git("tag", "-a", "v0.30.0", "-m", "Regelwerk v0.30.0")
         result = self.dispatch(repos="o/broken o/one")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("repository 1 of 2: the dispatch failed", result.stderr)

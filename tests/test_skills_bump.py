@@ -18,7 +18,7 @@ APM_YML = "\n".join(
         "  apm:",
         "    - git: other/thing",
         "      ref: v9.9.9",
-        "    - git: rbe/ralfskills",
+        "    - git: rbe/Regelwerk",
         "      skills:",
         "        - r-plan",
         "        - r-develop",
@@ -52,8 +52,8 @@ class SkillsBump(unittest.TestCase):
     def git(self, cwd, *args):
         support.git(cwd, *args, author="t")
 
-    def bump(self, ref, *settings):
-        (self.project / "apm.yml").write_text(APM_YML.format(ref=ref), encoding="utf-8")
+    def bump(self, ref, *settings, apm_yml=APM_YML):
+        (self.project / "apm.yml").write_text(apm_yml.format(ref=ref), encoding="utf-8")
         return support.run_make(
             self.project,
             "-f",
@@ -113,6 +113,22 @@ class SkillsBump(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.apm_yml(), APM_YML.format(ref="v0.9.0"))
         self.assertEqual(self.apm_calls(), ["install --force"])
+
+    def test_the_old_name_of_the_collection_moves_to_the_newest_tag_and_stays(self):
+        """id: R-180"""
+        old_name = APM_YML.replace("rbe/Regelwerk", "rbe/ralfskills")
+        result = self.bump("v0.1.0", apm_yml=old_name)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.apm_yml(), old_name.format(ref="v0.10.0"))
+        self.assertEqual(self.apm_calls(), ["install --force"])
+
+    def test_an_apm_yml_without_the_collection_stops_the_target(self):
+        """id: R-180"""
+        other = APM_YML.replace("rbe/Regelwerk", "rbe/other")
+        result = self.bump("v0.1.0", apm_yml=other)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("no ref for rbe/Regelwerk", result.stderr)
+        self.assertEqual(self.apm_calls(), [])
 
     def test_a_ref_that_is_no_version_tag_stops_the_target(self):
         """id: R-180"""

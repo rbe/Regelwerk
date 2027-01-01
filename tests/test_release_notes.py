@@ -34,7 +34,7 @@ class ReleaseNotes(support.CollectionRepository):
         return self.make(
             "release-notes",
             "TOOLS=host",
-            "NAME=ralfskills",
+            "NAME=Regelwerk",
             PATH=self.path,
             GH_LOG=str(self.log),
             PR_BODY=body.replace("\\n", "\n"),
@@ -50,15 +50,15 @@ class ReleaseNotes(support.CollectionRepository):
 
     def test_a_tag_on_head_gets_a_release_with_the_pull_request_description(self):
         """id: R-205"""
-        self.git("tag", "-a", "v0.40.0", "-m", "RalfSkills v0.40.0")
+        self.git("tag", "-a", "v0.40.0", "-m", "Regelwerk v0.40.0")
         result = self.release_notes()
         self.assertEqual(result.returncode, 0, result.stderr)
         posts = [c for c in self.calls() if c.startswith("api -X POST")]
         self.assertEqual(
             posts,
             [
-                "api -X POST repos/rbe/ralfskills/releases -f tag_name=v0.40.0"
-                " -f name=RalfSkills v0.40.0 -F body=@build/release-notes.md"
+                "api -X POST repos/rbe/Regelwerk/releases -f tag_name=v0.40.0"
+                " -f name=Regelwerk v0.40.0 -F body=@build/release-notes.md"
             ],
         )
         note = (self.repo / "build" / "release-notes.md").read_text("utf-8")
@@ -67,7 +67,7 @@ class ReleaseNotes(support.CollectionRepository):
 
     def test_an_existing_release_stays_as_it_is(self):
         """id: R-205"""
-        self.git("tag", "-a", "v0.40.0", "-m", "RalfSkills v0.40.0")
+        self.git("tag", "-a", "v0.40.0", "-m", "Regelwerk v0.40.0")
         result = self.release_notes(exists="1")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertFalse([c for c in self.calls() if "-X POST" in c])
@@ -75,7 +75,7 @@ class ReleaseNotes(support.CollectionRepository):
 
     def test_head_without_the_tag_creates_nothing(self):
         """id: R-205"""
-        self.git("tag", "-a", "v0.39.0", "-m", "RalfSkills v0.39.0")
+        self.git("tag", "-a", "v0.39.0", "-m", "Regelwerk v0.39.0")
         result = self.release_notes()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.calls(), [])
@@ -83,7 +83,7 @@ class ReleaseNotes(support.CollectionRepository):
 
     def test_an_empty_description_fails_and_creates_no_release(self):
         """id: R-205"""
-        self.git("tag", "-a", "v0.40.0", "-m", "RalfSkills v0.40.0")
+        self.git("tag", "-a", "v0.40.0", "-m", "Regelwerk v0.40.0")
         result = self.release_notes(body="\\n---\\nfooter")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("has no description", result.stderr)
@@ -91,7 +91,7 @@ class ReleaseNotes(support.CollectionRepository):
 
     def test_a_missing_token_fails(self):
         """id: R-205"""
-        self.git("tag", "-a", "v0.40.0", "-m", "RalfSkills v0.40.0")
+        self.git("tag", "-a", "v0.40.0", "-m", "Regelwerk v0.40.0")
         result = self.release_notes(token="")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("GH_TOKEN", result.stderr)

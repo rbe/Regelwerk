@@ -96,7 +96,7 @@ release-notes: ## Create the GitHub Release of the tag on HEAD, with the descrip
 	body=$$($(GH) api "repos/$$repo/commits/$$sha/pulls" --jq '.[0].body // ""'); \
 	printf '%s\n' "$$body" | tr -d '\r' | sed '/^---[[:space:]]*$$/,$$d' > build/release-notes.md; \
 	if ! grep -q '[^[:space:]]' build/release-notes.md; then printf '%s\n' "release-notes: the pull request that merged $$sha has no description. Write the release note into the description of the release pull request, then run make release-notes." >&2; exit 1; fi; \
-	$(GH) api -X POST "repos/$$repo/releases" -f tag_name="$$tag" -f name="RalfSkills $$tag" -F body=@build/release-notes.md >/dev/null; \
+	$(GH) api -X POST "repos/$$repo/releases" -f tag_name="$$tag" -f name="Regelwerk $$tag" -F body=@build/release-notes.md >/dev/null; \
 	printf '%s\n' "release-notes: created the release $$tag."
 
 # release-dispatch belongs to this collection only, as release-tag does

@@ -22,7 +22,7 @@ Each row is one term that the user and the agents use for one thing. `r-record` 
 | pod test | The integration tests that `make pod-test` runs against the image and its members in the pod `NAME-test-pod`. `make integration` runs it when `POD_TEST_CMD` is set. | `skills/r-github-pipeline/container.mk` |
 | project skill | A skill of one project, in `.claude/skills/` of that project, whose name does not start with `r-`. | `.claude/skills/` in a product repository |
 | proposal | The plan of one roadmap row, for work that waits. | `docs/proposals/` in a product repository |
-| release note | The note of one tag of this collection: what changed, and what a project changes when it takes the tag. It is the text of the GitHub Release of the tag. | GitHub Releases of `rbe/ralfskills` |
+| release note | The note of one tag of this collection: what changed, and what a project changes when it takes the tag. It is the text of the GitHub Release of the tag. | GitHub Releases of `rbe/Regelwerk` |
 | release pull request | The one pull request that raises `version` in `apm.yml` of this collection, with the release note as its description; an agent opens it only when the owner asks for a release. | `docs/requirements/collection.md` |
 | report | A snapshot of one day about this collection or its projects, such as an adoption report, a token cost report, a state report, or an upgrade report; a report skill writes it on request, and Git does not hold it. | `build/reports/` |
 | requirement row | One rule or one piece of open work of this collection, with the status `in force` or `planned`. | `docs/requirements/` |

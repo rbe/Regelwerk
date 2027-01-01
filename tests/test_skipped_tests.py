@@ -126,7 +126,7 @@ class SkippedTestsTest(unittest.TestCase):
             "include .claude/skills/r-project-setup/project.mk\n",
             encoding="utf-8",
         )
-        env = support.clean_env("CI", "LOG_QUIET", "RALFSKILLS_LOG")
+        env = support.clean_env("CI", "LOG_QUIET", "REGELWERK_LOG")
         if ci:
             env["CI"] = "true"
         return support.run_make(self.root, target, env=env)

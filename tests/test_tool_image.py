@@ -81,6 +81,14 @@ class ToolImage(unittest.TestCase):
         ).group(1)
         self.assertEqual(len({first, second, third}), 3)
 
+    def test_the_checksum_changes_with_the_project_name(self):
+        """id: R-199"""
+        self.containerfile()
+        old = self.make("-s", "tool-image-sum", "NAME=old-name").stdout
+        new = self.make("-s", "tool-image-sum", "NAME=new-name").stdout
+        self.assertRegex(old, r"^\d+\n$")
+        self.assertNotEqual(old, new)
+
     def test_an_upper_case_project_name_gives_a_lower_case_tool_image_tag(self):
         """id: R-199"""
         self.containerfile()

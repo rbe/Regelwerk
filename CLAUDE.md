@@ -1,4 +1,4 @@
-# ralfskills
+# Regelwerk
 
 This repository is the skill collection. The skills are under `skills/`, and [R-60](docs/requirements/project-setup.md#r-60) lists them.
 
