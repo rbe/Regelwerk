@@ -18,6 +18,7 @@ This skill updates one component to a newer version in one slice. A component is
 6. If `r-plan` did not write a history file, create the branch and ask `r-record` for the file. Its Plan section names the old and the new version, the breaking changes, the line `- size:` with normal or large, as the mode `size` of `r-plan` says, and `- boundary: <which parts use the component>.`
 7. Change the one pin, at each place where it stands. If a lock file changes, use the Make target that `upgrade.md` names.
 8. Run the gates and the other checks again. Compare the result with the baseline.
+   If the component draws a screen or writes an output, run also the old and the new program with the same input, and compare what they show. Tests often leave out colours, keys, and pasted text.
 9. Ask `r-record` to write the Develop section with the gate results before and after.
 </steps>
 

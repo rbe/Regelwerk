@@ -11,8 +11,11 @@ This skill brings a whole project to current versions, and the project still wor
 
 <steps>
 1. Start from the newest commit of the default branch, with a clean working tree. Run the checks of `r-component-upgrade`. If a check fails, stop and tell the owner. An update on top of a failure proves nothing.
+   If a check cannot run on this machine, take its result from CI for the same commit, and write `not run here` into the report. Do this for each later check too: push the branch, wait for CI, and name the CI run in the line `plan: proven:`.
 2. List every pin of the project, with its current version and each place where it stands. Read the manifests, the `Makefile`, each Containerfile, `tools/Containerfile`, `.nvmrc`, and the workflow files. The file `upgrade.md` in the `references` folder of each installed language skill names more places. A sentence in `CLAUDE.md` or `README.md` that only names the present version is also such a place.
+   A package that a Containerfile installs with no version has no pin. It is one row with the result `current`, because each fresh build takes the newest version.
    The indirect dependencies of one lock file are together one component, when a Make target can refresh that file.
+   List also the open pull requests of an update bot, such as Dependabot. The report says for each one whether this run replaces it, or why it fails.
    Start the report now, as the output says.
 3. Look up the target version of each component, as the mode `target` says.
 4. Mark each update that this run does not do:
@@ -27,7 +30,8 @@ This skill brings a whole project to current versions, and the project still wor
 8. If the Makefile sets `TAG_VERSION_FILE` and an update changes what the project ships, raise the version once, as `r-develop` says.
    Ask `r-record` to write the Develop section with the table of the results, because the pull request keeps it and `build/` does not.
 9. Run `r-review`, then `r-release`. If CI fails because of one update, take that update back in a new commit: set the old version, and write the lock file again with the Make target that `upgrade.md` names. Write the update as skipped, with its roadmap row. The first `r-review` closed the history file, so ask `r-record` for a new one with a Plan section as in step 6. Do steps 8 and 9 again, but do not raise the version a second time.
-10. Do each major update alone, one after the other, with `r-component-upgrade`. Each one gets its own plan from `r-plan`, its own branch from the default branch, and its own pull request. Its plan has the same point as in step 6. Then do steps 8 and 9 for it.
+10. Do each major update alone, one after the other, with `r-component-upgrade`. Start with the runtimes, because a newer runtime allows newer libraries. Each one gets its own plan from `r-plan`, its own branch from the default branch, and its own pull request. Its plan has the same point as in step 6. Then do steps 8 and 9 for it.
+    After a new runtime, look up again each version that the old runtime blocked. Do these small updates with steps 6 to 9 in one more pull request. Leave out a component that a later major update replaces.
     If it breaks a check and the plan has no answer for that, its result is `skipped`. Its pull request then holds only the roadmap row, and the run goes on with the next one.
     Start only when no pull request of this run is open. If one waits for the owner, or if a question of `r-plan` has no answer, the remaining major updates stay `open` in the report, and the run ends with step 11.
 11. Finish the report. In the chat, give the number of rows for each result, each skipped and each open update with its reason, and the path of the report. Do not repeat the full report.
@@ -36,8 +40,8 @@ This skill brings a whole project to current versions, and the project still wor
 <mode name="target">
 <steps>
 1. Look up each version on the day of the run. Never take a version or a support date from memory. Read web pages with the web tool of the agent, which is no typed command. Use the command that `upgrade.md` names, `git ls-remote --tags` for a repository, or the page of the vendor or the registry. Write the source into the report.
-2. If the vendor has LTS lines, the target is the newest version of the newest LTS line that is released and supported today.
-3. If not, the target is the newest stable version. A preview, a beta, and a release candidate are not stable.
+2. If the vendor has LTS lines, the target is the newest version of the newest LTS line that is released and supported today. An extended support for an old release, such as Debian LTS, is no LTS line.
+3. If not, the target is the newest stable version. A preview, a beta, and a release candidate are not stable. If that version needs a newer runtime than the project has, the target is the newest version that the present runtime allows. The newest version is then a second row with the result `open`, until the runtime moves.
 4. Some pins name only a line, such as `node:24` or `NODE_VERSION = 24`. The row for the present line is then `current`, with the note that each fresh pull takes the newest version of the line. Do not change the form of the pin.
 5. For the base image of the shipped image, check also that the tag exists for each platform in `PLATFORMS`.
 6. If the present version is newer than the target, it stays. A step back can lose data.
@@ -48,6 +52,7 @@ This skill brings a whole project to current versions, and the project still wor
 
 <rules>
 - Skip an update instead of changing a test, a gate, or the behaviour of the project for it. If a small update needs a change of the code, treat it as a major update. What `make format-fix` rewrites is no such change.
+- In a major update, a test may follow the new interface of a library. Each assertion stays the same.
 - Add no component and remove none.
 - The report says `works` only for a part that a check ran. Each updated component names the check that uses it. If no test and no check uses it, it stands under `Not proven`.
 - If the line of a component gets no more security fixes, and its update is skipped, held, or open, the summary names it first.
