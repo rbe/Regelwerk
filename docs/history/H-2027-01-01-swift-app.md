@@ -1,7 +1,7 @@
 ---
 id: H-2027-01-01-swift-app
 title: A Swift skill and the build of an Apple app on a Mac
-adrs: [R-2027-01-01-44t, R-2027-01-01-b6e, R-2026-12-22-63v, R-36, R-60, R-155, R-183]
+adrs: [R-2027-01-01-44t, R-2027-01-01-b6e, R-2026-12-22-63v, R-36, R-60, R-155, R-183, R-99, R-186, R-2026-12-22-8qx]
 skills: [r-plan, r-develop, r-review, r-record, r-python, r-shell]
 roadmap: []
 proposals: []
@@ -25,11 +25,19 @@ Questions and answers:
 - observability: each new target names the missing setting or tool when it fails.
 - privacy, ux-ui-design, api-design, and performance: no personal data, no screen, no HTTP route, and no slow path.
 
+- plan review: `r-reviewer` read the plan together with the first commit. It named 10 points. All are fixed, except that the owner still has to answer about the two exceptions in [R-2026-12-22-63v](../requirements/project-setup.md#r-2026-12-22-63v) and [R-36](../requirements/collection.md#r-36).
+
 Declined: to allow each host target in CI, because then a job could run a tool such as the Keychain. Only `app-build` in `apple-app.yml` is allowed.
 
 ## Develop
 
-Not invoked yet.
+The skill `r-swift` has `swift.mk`, `app.mk`, a Makefile template, the workflow template `apple-app.yml`, and four reference files. `swift_cover_map.py` reads the coverage that LLVM exports. `host-targets.sh` allows `app-build` in `apple-app.yml` and no other pair. `workflow-sync` updates `apple-app.yml`. `merge-check.sh` and `skipped-tests.sh` know the tests of Swift. `ci-status` and `ci-log` read the run of `ci.yml` only, because a commit can now have two runs.
+
+python and shell: the language skills for the scripts and the makefiles.
+
+- Decided: the linter is the compiler with each warning as an error, because `swift format` already is the format gate. If wrong: a project adds a linter later.
+- Decided: the runner is `xcode-27`, because Xcode 27 has Swift 6.4, the version of the Linux image. If wrong: one line of the template changes.
+- Decided: a file of the app that no coverage report names lets a merge wait for the owner. If wrong: the owner is asked more often than needed.
 
 ## Review
 

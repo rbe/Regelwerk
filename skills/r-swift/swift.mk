@@ -1,5 +1,5 @@
-# The Swift targets of a project: swift, swift-tooling, and app-build. A
-# project includes this file after project.mk or sdlc.mk, from the
+# The Swift targets of a project: swift and swift-tooling, and app-build of
+# app.mk. A project includes this file after project.mk or sdlc.mk, from the
 # installed skill, and does not keep a copy of the targets in its Makefile.
 #
 #     include .claude/skills/r-project-setup/project.mk
@@ -42,22 +42,22 @@ SWIFT_SCRATCH = --scratch-path build/swift
 SWIFT_PATHS ?= Package.swift Sources Tests
 
 # The recipe of COVERAGE_CMD: swift test runs once for each folder of
-# Tests/ and writes the coverage that LLVM exports, swift_cover_map.py
+# Tests/ whose name ends with Tests, so a folder of fixtures is left out, and writes the coverage that LLVM exports, swift_cover_map.py
 # writes the Cobertura file and the coverage map, and diff-cover compares
 # them. The variable test is the name of a test target.
 SWIFT_COVERAGE ?= set -eu; \
 	rm -rf build/coverage/swift; mkdir -p build/coverage/swift; \
 	report=$$($(SWIFT) test $(SWIFT_SCRATCH) --enable-code-coverage --show-codecov-path); \
 	report="build/swift/$${report\#*/build/swift/}"; \
-	for folder in Tests/*/; do \
+	for folder in Tests/*Tests/; do \
 	  test=$$(basename "$$folder"); \
-	  $(SWIFT) test $(SWIFT_SCRATCH) --enable-code-coverage --filter "^$$test\\."; \
+	  $(SWIFT) test $(SWIFT_SCRATCH) --enable-code-coverage --filter "^$$(printf '%s' "$$test" | tr '-' '_')\\."; \
 	  cp "$$report" "build/coverage/swift/$$test.json"; \
 	done; \
 	$(PYTHON) .claude/skills/r-project-report/scripts/swift_cover_map.py; \
 	REPORT=build/coverage/coverage.xml $(DIFF_COVER)
 
-.PHONY: swift swift-tooling app-build
+.PHONY: swift swift-tooling
 
 # help-group: Tools
 swift: ## Run swift in Podman on this machine. Set ARGS.
@@ -84,27 +84,13 @@ swift-tooling: ## Set up Package.swift, swift format, EditorConfig, and .gitigno
 	done; \
 	$(MAKE) --no-print-directory format-fix
 
-# The app needs Xcode, which runs only on macOS, so app-build is a target
-# of HOST_TARGETS. It builds APP_SCHEME of APP_PROJECT for each platform of
-# APP_PLATFORMS and signs nothing, so it needs no Apple account and no
-# secret. The workflow apple-app.yml runs it on a macOS runner.
+# The target app-build stands in app.mk. Only a project that sets
+# APP_PROJECT before this include has it, so a package without an app names
+# no host target.
 APP_PROJECT ?=
-APP_SCHEME ?= $(basename $(notdir $(APP_PROJECT)))
-# Words of xcodebuild, with _ in place of a space.
-APP_PLATFORMS ?= macOS iOS_Simulator
-XCODEBUILD ?= xcodebuild
-
-app-build: ## Host: Build the app with Xcode on a Mac, without signing. Set APP_PROJECT
-	@set -eu; \
-	if [ -z "$(APP_PROJECT)" ]; then printf '%s\n' "app-build: set APP_PROJECT to the .xcodeproj of the app." >&2; exit 1; fi; \
-	if ! command -v $(XCODEBUILD) >/dev/null 2>&1; then printf '%s\n' "app-build: xcodebuild is missing. This target needs a Mac with Xcode. Without one, push the branch: the workflow apple-app.yml runs it." >&2; exit 1; fi; \
-	for platform in $(APP_PLATFORMS); do \
-	  name=$$(printf '%s' "$$platform" | tr '_' ' '); \
-	  printf 'app-build: %s for %s\n' "$(APP_SCHEME)" "$$name"; \
-	  $(XCODEBUILD) -quiet -project "$(APP_PROJECT)" -scheme "$(APP_SCHEME)" \
-	    -destination "generic/platform=$$name" -derivedDataPath build/xcode \
-	    CODE_SIGNING_ALLOWED=NO build; \
-	done
+ifneq ($(strip $(APP_PROJECT)),)
+include $(dir $(lastword $(MAKEFILE_LIST)))app.mk
+endif
 
 # help is the default goal. This fragment does not take it.
 .DEFAULT_GOAL := help

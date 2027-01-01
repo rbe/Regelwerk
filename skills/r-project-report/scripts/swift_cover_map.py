@@ -58,7 +58,7 @@ def line_hits(segments: list[list]) -> dict[int, int]:
 def source_name(filename: str, root: Path) -> str | None:
     """The path in the project, or None for a generated or a foreign file."""
     try:
-        relative = Path(filename).relative_to(root)
+        relative = Path(filename).resolve().relative_to(root)
     except ValueError:
         return None
     return None if relative.parts[0] == "build" else relative.as_posix()
@@ -85,12 +85,20 @@ def covered(
                     known[number] = max(known.get(number, 0), count)
                 if any(found.values()):
                     ran.add(name)
-        by_test[report.stem] = ran
+        # swift test names a target by its module, which has no hyphen.
+        by_test[report.stem.replace("-", "_")] = ran
     return by_test, lines
 
 
+def ran_a_test(files: set[str], lines: dict[str, dict[int, int]]) -> bool:
+    return any(
+        name.startswith("Tests/") and any(lines.get(name, {}).values())
+        for name in files
+    )
+
+
 def main(argv: list[str]) -> int:
-    root = Path.cwd()
+    root = Path.cwd().resolve()
     directory = Path(argv[1]) if len(argv) > 1 else root / "build/coverage/swift"
     if not any(directory.glob("*.json")):
         print(
@@ -99,6 +107,10 @@ def main(argv: list[str]) -> int:
         )
         return 1
     by_test, lines = covered(directory, root)
+    idle = [test for test, files in by_test.items() if not ran_a_test(files, lines)]
+    if idle:
+        print(f"coverage map: no test ran in {' '.join(idle)}.", file=sys.stderr)
+        return 1
     destination = root / "build" / "coverage"
     found = sibling("select_tests").merge_covered(by_test, {})
     (destination / "covered.json").write_text(

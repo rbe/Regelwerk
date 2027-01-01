@@ -41,6 +41,13 @@ SUITE = (
 )
 
 
+# No test was skipped, but a name holds the word.
+NAMES_WITH_SKIPPED = (
+    '◇ Test "A file is skipped." started.\n✔ Test "A file is skipped." passed after 0.001 seconds.\n✔ Test run with 1 test in 0 suites passed after 0.001 seconds.\n',
+    "✔ Test a row is skipped: no id (0.5ms)\nℹ skipped 0\n",
+)
+
+
 class SkippedTestsTest(unittest.TestCase):
     def setUp(self):
         self.root = Path(tempfile.mkdtemp())
@@ -60,6 +67,12 @@ class SkippedTestsTest(unittest.TestCase):
             check=True,
         )
         return result.stdout.strip()
+
+    def test_a_test_name_with_the_word_skipped_is_no_skipped_test(self):
+        """id: R-2026-12-29-9d8"""
+        for output in NAMES_WITH_SKIPPED:
+            with self.subTest(output=output):
+                self.assertEqual(self.count(output), "0")
 
     def suite(self, folder, skipped, written_at):
         """A JUnit file of Gradle, written at the given time."""

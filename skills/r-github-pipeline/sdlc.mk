@@ -214,7 +214,7 @@ ci-status: ## Print the CI result of HEAD (SHA=<sha>). WAIT=1 waits for the end.
 	$(THIS_MAKE) --no-print-directory gh-image; \
 	tab=$$(printf '\t'); tries=0; \
 	while :; do \
-	  row=$$($(GH) run list -R "$$repo" --commit "$$sha" --limit 1 --json workflowName,status,conclusion,url --jq '.[] | [.workflowName, .status, (.conclusion // ""), .url] | @tsv'); \
+	  row=$$($(GH) run list -R "$$repo" --workflow ci.yml --commit "$$sha" --limit 1 --json workflowName,status,conclusion,url --jq '.[] | [.workflowName, .status, (.conclusion // ""), .url] | @tsv'); \
 	  name=$$(printf '%s\n' "$$row" | awk -F "$$tab" '{ print $$1 }'); \
 	  state=$$(printf '%s\n' "$$row" | awk -F "$$tab" '{ print $$2 }'); \
 	  result=$$(printf '%s\n' "$$row" | awk -F "$$tab" '{ print $$3 }'); \
@@ -250,7 +250,7 @@ ci-log: ## Write the log of each failed job of the CI run of HEAD (SHA=<sha> or 
 	if [ -z "$$run" ]; then \
 	  sha="$${SHA:-}"; \
 	  if [ -z "$$sha" ]; then sha=$$(git rev-parse HEAD); fi; \
-	  run=$$($(GH) api "repos/$$repo/actions/runs?head_sha=$$sha&per_page=1" --jq '.workflow_runs[0].id // empty'); \
+	  run=$$($(GH) api "repos/$$repo/actions/workflows/ci.yml/runs?head_sha=$$sha&per_page=1" --jq '.workflow_runs[0].id // empty'); \
 	fi; \
 	if [ -z "$$run" ]; then echo "ci-log: no CI run for this commit." >&2; exit 1; fi; \
 	mkdir -p build/logs; \

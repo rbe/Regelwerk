@@ -2,7 +2,7 @@
 
 ## `make swift-tooling`
 
-`swift.mk` beside this skill has the targets `swift`, `swift-tooling`, and `app-build`, and the defaults of `SWIFT_IMAGE`, `SWIFT_CACHE`, `SWIFT_OPTS`, `SWIFT_RUN_ARGS`, `SWIFT_RUN`, `SWIFT`, and `SWIFT_PATHS`. The Makefile includes it with `include .claude/skills/r-swift/swift.mk` after `project.mk` or `sdlc.mk`. To change a variable, set it before that include.
+`swift.mk` beside this skill has the targets `swift` and `swift-tooling`, and the defaults of `SWIFT_IMAGE`, `SWIFT_CACHE`, `SWIFT_OPTS`, `SWIFT_RUN_ARGS`, `SWIFT_RUN`, `SWIFT`, and `SWIFT_PATHS`. The Makefile includes it with `include .claude/skills/r-swift/swift.mk` after `project.mk` or `sdlc.mk`. To change a variable, set it before that include.
 
 `make swift-tooling` sets up a new Swift project. It does these things in order:
 

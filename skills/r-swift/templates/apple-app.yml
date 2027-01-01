@@ -19,7 +19,13 @@ on:
       - "**.xcstrings"
       - "**.plist"
       - "**.entitlements"
+      - "**.xcconfig"
+      - "**.strings"
+      - "**.storyboard"
+      - "**.xib"
+      - "Sources/**"
       - "Package.resolved"
+      - ".claude/skills/r-swift/**"
       - "Makefile"
       - ".github/workflows/apple-app.yml"
   workflow_dispatch:

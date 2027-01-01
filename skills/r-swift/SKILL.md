@@ -21,7 +21,7 @@ This skill gives the Make targets and the code rules for Swift files. The logic 
 </steps>
 
 <rules>
-- `$(SWIFT)` runs Swift in Podman on this machine. The targets `swift`, `swift-tooling`, and `app-build` are in `swift.mk` beside this skill. The Makefile includes it after `project.mk`.
+- `$(SWIFT)` runs Swift in Podman on this machine. The targets `swift` and `swift-tooling` are in `swift.mk` beside this skill, which also includes `app.mk` with `app-build` when `APP_PROJECT` is set. The Makefile includes it after `project.mk`.
 - The formatter is `swift format`. The linter is the compiler: `make lint` builds the package and its tests with each warning as an error.
 - The package in `Sources/` holds each rule, each calculation, and each call of a service. It imports no SwiftUI, UIKit, or AppKit, because these do not exist on Linux.
 - The app target holds only the views, the entry point, and the code that needs an Apple framework. A view decides nothing that a test must prove.

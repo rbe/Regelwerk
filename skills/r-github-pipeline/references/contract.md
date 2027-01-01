@@ -19,7 +19,7 @@ Not allowed: logic in the YAML, and a divergence from a rule under the top-level
 The test of the repository reads the workflow, the Makefile, and `sdlc.mk`. Report mode records each condition in `templates/contract-report.md`. Setup mode repairs a missing workflow rule. The test fails when:
 
 - `ci.yml`, `publish-client.yml`, or `apple-app.yml` is not equal to its template
-- the workflows are not `ci.yml` alone, `ci.yml` and `publish-client.yml` for a project with `client/package.json`, or `ci.yml` and `apple-app.yml` for a project with an Xcode project, or the job ids and `needs` differ from the graph in `references/workflow.md`. The job `skills-update` is part of the graph and is in no `needs`
+- the workflows are not `ci.yml`, with `publish-client.yml` for a project with `client/package.json` and `apple-app.yml` for a project with an Xcode project, or the job ids and `needs` differ from the graph in `references/workflow.md`. The job `skills-update` is part of the graph and is in no `needs`
 - `release-tag` can run on another event than a push to the default branch, or after a failed job
 - a `run:` step is not `make <target>`. This includes a step that runs `./gradlew`, `npm`, `podman login`, `python`, or `tar` in place of `make build`, `make login`, `make setup`, `make test`, `make docs`, or `make publish-container`
 - an upload has no `retention-days`, or an intermediate artifact is kept more than 1 day, or `report` is kept more than 14 days

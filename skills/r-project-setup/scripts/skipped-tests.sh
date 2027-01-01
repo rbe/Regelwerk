@@ -59,7 +59,7 @@ suites=$(new_suites) || true
   # swift test runs XCTest and then Swift Testing. XCTest repeats its sum for
   # each suite, so each skipped test counts by its own line.
   /^Test Case .* skipped \(/ { found(1); next }
-  /^[^ ]+ Test .* skipped(:|\.|$)/ { found(1); next }
+  /^➜ Test .* skipped(: |\.|$)/ { found(1); next }
   /^Test Suite .All tests. (passed|failed) / || /^[^ ]+ Test run with [0-9]+ tests? / { found(0); next }
   /^ *<testsuite / {
     count = 0

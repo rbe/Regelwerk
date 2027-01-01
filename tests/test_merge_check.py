@@ -451,6 +451,9 @@ class MergeCheck(unittest.TestCase):
             "src/f.test.js": "test('x', { 'skip': true }, () => {});\n",
             "src/test/groovy/ATest.groovy": "@Test\nvoid x() { run(skip: true) }\n",
             "Tests/ATests/ATests.swift": '@Test(.disabled("later")) func x() {}\n',
+            "Tests/ATests/CTests.swift": '@Test(\n  "a",\n  .disabled("later")\n) func x() {}\n',
+            "Tests/ATests/DTests.swift": "@Test func x() { withKnownIssue { f() } }\n",
+            "App/AppUITests/Login.swift": '@Test(.disabled("later")) func x() {}\n',
             "Tests/ATests/BTests.swift": 'func testX() throws { throw XCTSkip("x") }\n',
         }
         for name, text in cases.items():
@@ -458,6 +461,25 @@ class MergeCheck(unittest.TestCase):
                 self.git("checkout", "-q", "-B", "task", "main")
                 self.commit({name: text})
                 self.assert_waits("skip a test")
+
+    def test_a_removed_swift_test_waits_and_a_go_helper_is_no_test(self):
+        """id: R-2026-12-28-26e"""
+        swift = "Tests/ATests/ATests.swift"
+        go = "src/a_test.go"
+        tests = {
+            swift: "  @MainActor @Test func a() {}\n  @MainActor func testB() {}\n",
+            go: "func TestA(t *testing.T) {\n}\n",
+        }
+        self.start_from(tests)
+        for changed, text in (
+            (swift, "  @MainActor @Test func a() {}\n"),
+            (swift, "  @MainActor func testB() {}\n"),
+            (go, "func testServer(t *testing.T) {\n}\n"),
+        ):
+            with self.subTest(changed=changed, text=text):
+                self.git("checkout", "-q", "-B", "task", "main")
+                self.commit({changed: text})
+                self.assert_waits("removes 1 tests and adds 0")
 
     def test_a_line_that_only_looks_like_a_skip_passes(self):
         """id: R-2026-12-28-26e"""

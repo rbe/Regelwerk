@@ -46,9 +46,14 @@ class AppBuild(unittest.TestCase):
             self.assertIn("Pilot", lines)
             self.assertIn("CODE_SIGNING_ALLOWED=NO", lines)
 
-    def test_a_missing_project_or_a_missing_xcode_is_named(self):
+    def test_a_package_without_an_app_has_no_host_target(self):
         """id: R-2027-01-01-b6e"""
-        self.assertIn("set APP_PROJECT", self.make().stderr)
+        self.assertIn("No rule to make target", self.make().stderr)
+        text = (SWIFT / "swift.mk").read_text(encoding="utf-8")
+        self.assertNotIn("## Host: ", text)
+
+    def test_a_missing_xcode_is_named(self):
+        """id: R-2027-01-01-b6e"""
         result = self.make("APP_PROJECT=A.xcodeproj", "XCODEBUILD=no-such-xcode")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("needs a Mac with Xcode", result.stderr)

@@ -477,6 +477,22 @@ class ChangedTestsTest(unittest.TestCase):
                 self.assertEqual(swift_cover_map.main(["x", directory]), 1)
             self.assertIn("no Swift coverage report", errors.getvalue())
 
+    def test_the_swift_map_fails_when_a_target_ran_no_test(self):
+        """id: R-155"""
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            write(root, "Tests/my-Tests/MyTests.swift", "")
+            write(root, "build/coverage/swift/my-Tests.json", '{"data": []}')
+            previous = Path.cwd()
+            errors = io.StringIO()
+            try:
+                os.chdir(root)
+                with redirect_stderr(errors):
+                    self.assertEqual(swift_cover_map.main(["x"]), 1)
+            finally:
+                os.chdir(previous)
+            self.assertIn("no test ran in my_Tests", errors.getvalue())
+
     def test_a_go_test_file_names_its_id_in_a_comment(self):
         """id: R-1"""
         with tempfile.TemporaryDirectory() as tmp:
@@ -2805,7 +2821,9 @@ class MakeAndPodmanInterfaceTest(unittest.TestCase):
         self.assertIn('repo="$(GH_REPO)"', define)
         self.assertRegex(gh_mk, r"(?m)^GH_REPO \?= \$\(OWNER\)/\$\(NAME\)$")
         status = sdlc.split("\nci-status: ## ")[1].split("\n\n")[0]
-        self.assertIn('$(GH) run list -R "$$repo" --commit "$$sha"', status)
+        self.assertIn(
+            '$(GH) run list -R "$$repo" --workflow ci.yml --commit "$$sha"', status
+        )
         self.assertIn('"$${WAIT:-}" != 1', status)
         self.assertIn('if [ "$$result" != success ]; then echo ', status)
         self.assertTrue(status.endswith(" >&2; exit 1; fi"))
@@ -3186,7 +3204,7 @@ class CiScopeRecipeTest(unittest.TestCase):
 FAKE_CI_LOG_GH = """\
 #!/bin/sh
 case "$2" in
-    *"actions/runs?head_sha=s1"*) echo 77 ;;
+    *"actions/workflows/ci.yml/runs?head_sha=s1"*) echo 77 ;;
     *"actions/runs/77/jobs"*) echo "5 test" ;;
     *"actions/jobs/5/logs") cat "$(dirname "$0")/job.log" ;;
     *) echo "unexpected: $*" >&2; exit 1 ;;
@@ -3875,7 +3893,7 @@ LANGUAGE_FILES = {
         "variables": ["GO_IMAGE", "GO_CACHE", "GO_OPTS", "GO_RUN", "GO", "MODULE"],
     },
     "r-swift/swift.mk": {
-        "targets": ["swift", "swift-tooling", "app-build"],
+        "targets": ["swift", "swift-tooling"],
         "variables": ["SWIFT_IMAGE", "SWIFT_CACHE", "SWIFT_OPTS", "SWIFT_RUN", "SWIFT"],
     },
     "r-shell/shell.mk": {
