@@ -26,7 +26,7 @@ This skill gives the Make targets and the code rules for Swift files. The logic 
 - The package in `Sources/` holds each rule, each calculation, and each call of a service. It imports no SwiftUI, UIKit, or AppKit, because these do not exist on Linux.
 - The app target holds only the views, the entry point, and the code that needs an Apple framework. A view decides nothing that a test must prove.
 - Code that needs an Apple framework, such as the Keychain, stands behind a protocol of the package, so a test can replace it.
-- A test file stands in `Tests/<Target>/`, and its name ends with `Tests.swift`. Its `// id:` lines stand at the top of the file. A new test uses Swift Testing (`@Test` and `#expect`).
+- A test file stands in `Tests/<name>Tests/`, the folder of its test target, and its name ends with `Tests.swift`. Its `// id:` lines stand at the top of the file. A new test uses Swift Testing (`@Test` and `#expect`).
 - A target has one job. A `public` name has a doc comment.
 - Throw an error or return it. Do not ignore one with `try?`. Use `!`, `try!`, and `fatalError` only for an error that no caller can handle.
 - A type that two tasks use is `Sendable`. Do not silence the check with `@unchecked Sendable` or `nonisolated(unsafe)` without the reason in a comment.

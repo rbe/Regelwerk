@@ -452,6 +452,7 @@ class MergeCheck(unittest.TestCase):
             "src/test/groovy/ATest.groovy": "@Test\nvoid x() { run(skip: true) }\n",
             "Tests/ATests/ATests.swift": '@Test(.disabled("later")) func x() {}\n',
             "Tests/ATests/CTests.swift": '@Test(\n  "a",\n  .disabled("later")\n) func x() {}\n',
+            "Tests/ATests/ETests.swift": '@Test(\n  "a", .disabled(\n    "later")\n) func x() {}\n',
             "Tests/ATests/DTests.swift": "@Test func x() { withKnownIssue { f() } }\n",
             "App/AppUITests/Login.swift": '@Test(.disabled("later")) func x() {}\n',
             "Tests/ATests/BTests.swift": 'func testX() throws { throw XCTSkip("x") }\n',

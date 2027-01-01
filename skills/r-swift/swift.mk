@@ -41,11 +41,14 @@ SWIFT_SCRATCH = --scratch-path build/swift
 # SWIFT_PATHS = Package.swift Sources Tests App
 SWIFT_PATHS ?= Package.swift Sources Tests
 
-# The recipe of COVERAGE_CMD: swift test runs once for each folder of
-# Tests/ whose name ends with Tests, so a folder of fixtures is left out, and writes the coverage that LLVM exports, swift_cover_map.py
-# writes the Cobertura file and the coverage map, and diff-cover compares
-# them. The variable test is the name of a test target.
+# The recipe of COVERAGE_CMD: swift test runs once for each test target and
+# writes the coverage that LLVM exports, swift_cover_map.py writes the
+# Cobertura file and the coverage map, and diff-cover compares them. A test
+# target is a folder of Tests/ whose name ends with Tests. A test file in
+# another folder there fails the recipe, because no run would measure it.
 SWIFT_COVERAGE ?= set -eu; \
+	stray=$$(find Tests -name '*Tests.swift' ! -path 'Tests/*Tests/*'); \
+	if [ -n "$$stray" ]; then printf '%s\n' "coverage: these test files stand in no folder Tests/<name>Tests/:" "$$stray" >&2; exit 1; fi; \
 	rm -rf build/coverage/swift; mkdir -p build/coverage/swift; \
 	report=$$($(SWIFT) test $(SWIFT_SCRATCH) --enable-code-coverage --show-codecov-path); \
 	report="build/swift/$${report\#*/build/swift/}"; \
