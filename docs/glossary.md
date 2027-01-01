@@ -24,7 +24,7 @@ Each row is one term that the user and the agents use for one thing. `r-record` 
 | proposal | The plan of one roadmap row, for work that waits. | `docs/proposals/` in a product repository |
 | release note | The note of one tag of this collection: what changed, and what a project changes when it takes the tag. It is the text of the GitHub Release of the tag. | GitHub Releases of `rbe/ralfskills` |
 | release pull request | The one pull request that raises `version` in `apm.yml` of this collection, with the release note as its description; an agent opens it only when the owner asks for a release. | `docs/requirements/collection.md` |
-| report | A snapshot of one day about this collection or its projects, such as an adoption report, a token cost report, or a state report; a report skill writes it on request, and Git does not hold it. | `build/reports/` |
+| report | A snapshot of one day about this collection or its projects, such as an adoption report, a token cost report, a state report, or an upgrade report; a report skill writes it on request, and Git does not hold it. | `build/reports/` |
 | requirement row | One rule or one piece of open work of this collection, with the status `in force` or `planned`. | `docs/requirements/` |
 | roadmap row | One piece of work, one defect, or one open question of a product repository, in one file. | `docs/roadmap/` in a product repository |
 | rule change | An ADR or a requirement row that a branch adds, changes, or removes. `make rule-changes` lists each one, and the line `rule change:` of the Plan section holds the answer of the owner. | `skills/r-record/scripts/rule-changes.sh` |

@@ -33,12 +33,12 @@ The rules that hold for every skill stand once, in the `<general_rules>` block o
 
 ## Which skill uses which skill
 
-![Skill dependencies. r-onboard uses r-github-pipeline, r-project-setup, and r-record. r-component-upgrade uses r-plan and the language skills. r-board-merge uses r-board-merge-report. r-system-state-report uses r-project-report. r-plan and r-review read the check skills. r-develop uses the language skills. r-review also uses r-project-report and r-github-pipeline. r-release uses r-github-pipeline. Makefiles of the language skills, r-github-pipeline, r-record, r-project-report, and r-board-merge-report include makefiles of r-project-setup. r-skills-review uses no other skill. r-adoption-report and r-token-cost-report use no other skill. r-develop gives work to the agents r-implementer and r-mechanical. r-plan gives a large plan to r-reviewer. r-review starts r-reviewer, r-log-reader, and the six check agents.](docs/diagrams/skill-dependencies.svg)
+![Skill dependencies. r-onboard uses r-github-pipeline, r-project-setup, and r-record. r-component-upgrade uses r-plan and the language skills. r-upgrade-all uses r-component-upgrade, r-review, and r-release. r-board-merge uses r-board-merge-report. r-system-state-report uses r-project-report. r-plan and r-review read the check skills. r-develop uses the language skills. r-review also uses r-project-report and r-github-pipeline. r-release uses r-github-pipeline. Makefiles of the language skills, r-github-pipeline, r-record, r-project-report, and r-board-merge-report include makefiles of r-project-setup. r-skills-review uses no other skill. r-adoption-report and r-token-cost-report use no other skill. r-develop gives work to the agents r-implementer and r-mechanical. r-plan gives a large plan to r-reviewer. r-review starts r-reviewer, r-log-reader, and the six check agents.](docs/diagrams/skill-dependencies.svg)
 
 An arrow goes from a skill to a skill that it needs. A solid arrow means that a step of the skill reads or invokes the other skill. A dashed orange arrow means that a makefile includes a file of the other skill, or a recipe runs its script. A dashed arrow with two heads means that each skill uses a file of the other. Most skills ask `r-record` for ids and board documents, so a badge R replaces those arrows. A badge S marks a skill whose step invokes `r-project-setup`.
 
 1. `r-onboard` runs `r-project-setup` and `r-github-pipeline`, then asks `r-record` to write the rules that the project follows.
-2. `r-component-upgrade` reads `references/upgrade.md` of the language skill. A major version step runs `r-plan` first.
+2. `r-component-upgrade` reads `references/upgrade.md` of the language skill. A major version step runs `r-plan` first. `r-upgrade-all` runs `r-component-upgrade` for each component of a project, then `r-review` and `r-release`.
 3. `r-plan` asks the questions of each check skill, and `r-review` runs its checks, as `docs/skill-index.toon` lists. `r-develop` invokes the language skill of the files in hand.
 4. `r-review` runs `make project-gaps` of `r-project-report` and reads the contract reference of `r-github-pipeline`. `r-release` invokes `r-github-pipeline` when delivery changes.
 5. `r-board-merge` applies the findings of `r-board-merge-report`. `r-system-state-report` runs `make project-gaps`. `r-adoption-report` and `r-token-cost-report` use no other skill.
@@ -184,7 +184,7 @@ Then the same job runs `make release-dispatch`, as [R-188](docs/requirements/col
 ## Release notes and reports
 
 - The release note of a tag is the text of its GitHub Release. `make release-notes` writes it from the description of the release pull request. Git holds no note file.
-- A report is a snapshot of one day. A report skill writes it into `build/reports/` only when the owner asks, and Git does not hold it: `r-adoption-report` writes `adoption-YYYY-MM-DD.md`, `r-token-cost-report` writes `token-cost-YYYY-MM-DD.md`, and `r-system-state-report` writes `state-YYYY-MM-DD.md`. A copy outside the repository, such as a page on claude.ai, is made only on request.
+- A report is a snapshot of one day. A report skill writes it into `build/reports/` only when the owner asks, and Git does not hold it: `r-adoption-report` writes `adoption-YYYY-MM-DD.md`, `r-token-cost-report` writes `token-cost-YYYY-MM-DD.md`, `r-system-state-report` writes `state-YYYY-MM-DD.md`, and `r-upgrade-all` writes `upgrade-YYYY-MM-DD.md`. A copy outside the repository, such as a page on claude.ai, is made only on request.
 - `docs/diagrams/` holds the three diagrams of this README.
 
 ## Test whether an agent follows the skills
@@ -307,6 +307,7 @@ dependencies:
         - r-board-merge           # applies the findings the owner chose
         - r-skills-review         # finds overlaps between skills
         - r-component-upgrade     # updates one component to a newer version
+        - r-upgrade-all           # updates every component, skips what breaks, and reports
         - r-token-cost-report     # counts the tokens an agent reads, on request
         - r-github-pipeline   # when the project publishes through GitHub
         - r-node              # or r-python, r-jvm, r-go: the language skills the project uses

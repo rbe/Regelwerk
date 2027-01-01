@@ -10,4 +10,5 @@ This file gives the Go facts that `r-component-upgrade` needs. It adds no step.
 - `make setup` runs `go mod download`. It does not change `go.mod`.
 - A change of the Go version changes `GO_IMAGE` and the Containerfile default in the same slice.
 - The final image is `scratch`. It has no operating system pin to change.
+- To find the newest versions, run `make go ARGS='list -m -u all'`. The page `go.dev/doc/devel/release` names the supported Go versions. Go has no LTS line.
 </rules>

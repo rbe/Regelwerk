@@ -6,7 +6,7 @@ Every history file has these 3 headings.
 
 | Section | When the stage ran | When it did not |
 | --- | --- | --- |
-| Plan | The sentence of the slice with its out-of-scope line, the questions and answers, the lines `size:`, `boundary:`, and `plan review:` that the size needs, as `r-plan` says, and a line `rule change:` for each answer about a rule in force. `r-plan` writes it when it creates the file | It always runs. `r-component-upgrade` writes the section itself. |
+| Plan | The sentence of the slice with its out-of-scope line, the questions and answers, the lines `size:`, `boundary:`, and `plan review:` that the size needs, as `r-plan` says, and a line `rule change:` for each answer about a rule in force. `r-plan` writes it when it creates the file | It always runs. `r-component-upgrade` and `r-upgrade-all` write the section themselves. |
 | Develop | What changed, which language skill was used, the lines `Decided:`, and the line `Missed check:` of a defect report | `Not invoked yet.` while the task is open. When the task closes or waits, one sentence |
 | Review | Gates, subskill checks, findings, what was left alone, one line `plan:` for each point of the plan, one line `regression:` as `r-review` says, and a line `same rule:` where it applies | The same pattern as Develop. |
 

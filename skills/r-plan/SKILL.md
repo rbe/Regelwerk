@@ -74,7 +74,7 @@ The general rules in `CLAUDE.md` apply.
 </mode>
 
 <rules>
-- `r-onboard`, `r-component-upgrade`, `r-board-merge`, and setup mode of `r-project-setup` keep their own steps. They do not start here.
+- `r-onboard`, `r-component-upgrade`, `r-upgrade-all`, `r-board-merge`, and setup mode of `r-project-setup` keep their own steps. They do not start here.
 - If another stage sent you here, go back to it when the Plan section is right.
 - Ask the owner one question at a time. Ask only what the code and the board do not answer.
 - Do not ask a question that an accepted ADR, a requirement row in force, or an open proposal already answers.
