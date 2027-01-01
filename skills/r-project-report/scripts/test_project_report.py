@@ -1916,6 +1916,30 @@ class MakeAndPodmanInterfaceTest(unittest.TestCase):
             self.assertIn(f"`{result}`", text.split("<output>")[1])
         self.assertIn('<mode name="caller">', self.skill_text("r-component-upgrade"))
 
+    def test_upgrade_all_handles_what_a_real_run_met(self):
+        """id: R-2027-01-01-ayt"""
+        text = self.skill_text("r-upgrade-all")
+        for sentence in (
+            "If a check cannot run on this machine, take its result from CI for the"
+            " same commit, and write `not run here` into the report.",
+            "A package that a Containerfile installs with no version has no pin.",
+            "- `Pull requests of a bot`: for each one,",
+            "Do a major update of a runtime before all other updates,",
+            "An extended support for an old release, such as Debian LTS, is no LTS"
+            " line.",
+            "the target is the newest version that this runtime allows.",
+            "The one exception is a test in a major update: it may follow the new"
+            " interface of a library, when each assertion stays the same.",
+        ):
+            self.assertIn(sentence, text)
+
+    def test_component_upgrade_compares_the_old_and_the_new_program(self):
+        """id: R-104"""
+        self.assertIn(
+            "run also the old and the new program with the same input.",
+            self.skill_text("r-component-upgrade"),
+        )
+
     def test_observability_skill_asks_and_checks(self):
         """id: R-30"""
         text = self.skill_text("r-observability")
