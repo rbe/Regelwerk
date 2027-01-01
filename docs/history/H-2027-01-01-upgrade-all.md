@@ -17,6 +17,7 @@ The owner asked on 1 January 2027: "Do we have a skill to “update anything to 
 
 - Question: build the skill, and how does it treat major versions? Answer: "Build it, majors separately". The small updates go into one pull request. Each major update gets its own plan and its own pull request.
 - rule change: [R-104](../requirements/component-upgrade.md#r-104), [R-60](../requirements/project-setup.md#r-60): "Build it, majors separately", 2027-01-01.
+- rule change: R-104: "It must be ensured that everything still works", 2027-01-01.
 - size: large, because a new skill is a new part of the collection.
 - boundary: `r-upgrade-all` owns the list, the target version, the order, the split into pull requests, and the report. It calls `r-component-upgrade` for each component, and that skill alone changes a pin, runs the checks, and takes a failed update back. `r-plan` plans each major update. `r-review` and `r-release` ship each pull request. The pattern is that of `r-onboard`: a skill that is the order of other skills.
 

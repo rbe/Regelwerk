@@ -27,14 +27,14 @@ This skill updates one component to a newer version in one slice. A component is
 1. Do steps 1, 3, and 4. If the release notes show that the update is a major update, change nothing and tell the caller.
 2. Do steps 7 and 8. The result after the last update is the baseline.
 3. If every check passes, commit this update alone. The first line of the commit names the component, the old version, and the new version.
-4. If a check fails, take the update back as the rules say. Tell the caller the check and the cause.
+4. If a check fails, take the update back as the rules say. Tell the caller the check and the cause. The caller asks for the roadmap row.
 </steps>
 </mode>
 
 <rules>
 - One slice updates one component. Only the small updates of `r-upgrade-all` share one slice, with one commit for each component.
 - An update is major when one of these is true: the first number of the version changes, or the second number when the first is 0. It is also major when a runtime or a base image moves to a new release line, such as Python 3.13 to 3.14, or when the project uses something that the new version breaks. Every other update is small.
-- The checks are `make gates`, `make build`, and the image with its smoke check. No gate builds the image, so a broken base image passes the gates. If `make help TOPIC=all` lists `image-ci` and `make build` did not run it, run `make image-ci` after `make build`. Pull a changed image first, because Podman keeps an old image under the same tag.
+- The checks are `make gates`, `make build`, and the image with its smoke check. No gate builds the image, so a broken base image passes the gates. If the project ships an image and `make build` did not run `image-ci`, run `make image-ci` after `make build`. `make help` lists `image-ci` also in a project with no image, so look for the Containerfile.
 - If the update is a major version step, `r-plan` runs first, because the step can change a rule. The same holds for a large update.
 - A pin names an exact version. A pin never names `latest`.
 - The pin of a GitHub Action is the commit of its version tag, with the version in a comment. `git ls-remote https://github.com/<owner>/<action> 'refs/tags/<version>' 'refs/tags/<version>^{}'` prints the commit. If a line ends in `^{}`, take the commit of that line. Change every `uses:` line of that repository, also in the workflow templates. A copied workflow template gets its pins only from the skill collection.
