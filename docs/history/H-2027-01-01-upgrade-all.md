@@ -16,7 +16,7 @@ The new skill `r-upgrade-all` updates every component of a project to the newest
 The owner asked on 1 January 2027: "Do we have a skill to “update anything to latest LTS” in a project? It must be ensured that everything still works, maybe done updates need to be slipped and a report should be created". "Slipped" is read as "skipped".
 
 - Question: build the skill, and how does it treat major versions? Answer: "Build it, majors separately". The small updates go into one pull request. Each major update gets its own plan and its own pull request.
-- rule change: R-104, R-60: "Build it, majors separately", 2027-01-01.
+- rule change: [R-104](../requirements/component-upgrade.md#r-104), [R-60](../requirements/project-setup.md#r-60): "Build it, majors separately", 2027-01-01.
 - size: large, because a new skill is a new part of the collection.
 - boundary: `r-upgrade-all` owns the list, the target version, the order, the split into pull requests, and the report. It calls `r-component-upgrade` for each component, and that skill alone changes a pin, runs the checks, and takes a failed update back. `r-plan` plans each major update. `r-review` and `r-release` ship each pull request. The pattern is that of `r-onboard`: a skill that is the order of other skills.
 
@@ -27,8 +27,13 @@ Points of the plan:
 3. A major update is a new first number, a new second number when the first is 0, a new release line of a runtime or a base image, or a breaking change that the project uses. Until it runs, the component gets the newest version of its present line.
 4. A pin that a rule of the project holds back stays. A pin that this collection sets stays too, because an update of the collection replaces it. The report names both.
 5. The report `build/reports/upgrade-YYYY-MM-DD.md` names each component with its result, each skipped update with its reason, and each updated component that no test and no gate uses. The agent writes each result at once, so a run that stops keeps them.
-6. `r-component-upgrade` also runs `make build` before and after, because no gate builds the image. Without this, a broken base image passes. It allows the one slice of `r-upgrade-all`.
-7. The requirement row, the list of skills in [R-60](../requirements/project-setup.md#r-60), the exception in `r-plan`, the README, the glossary, the dependency diagram, and a unit test follow.
+6. `r-component-upgrade` also runs `make build`, and `make image-ci` when the build does not run it, because no gate builds the image. Without this, a broken base image passes.
+7. `r-component-upgrade` has the mode `caller` for the small updates: the caller owns the branch, the history file, and the first baseline. The skill alone defines which update is major and how a failed update goes back.
+8. A skipped update gets a roadmap row with `severity: low` when the defect report form allows it, so a skip does not hold the good updates.
+9. The `upgrade.md` of each language names where the newest versions stand.
+10. The requirement row, the list of skills in [R-60](../requirements/project-setup.md#r-60), the exception in `r-plan`, the README, the glossary, the dependency diagram, and a unit test follow.
+
+- plan review: `r-reviewer` found 10 points. Each changed the plan: points 6 to 9 are new, and the skill says what happens when the pull request waits or its CI fails, when a major update has an open question, and that the collection is only reported. The result table also goes into the pull request, because `build/` can be lost.
 
 Security: no listener, no secret. The skill runs the package managers that the project already uses, and it takes versions only from the vendor or the registry. Privacy: no personal data. Design: no screen. API: no route. Observability: a run that stops leaves a report with each result so far. Performance: one run of the checks for each component. This is slow, but it names the update that fails.
 
@@ -36,7 +41,15 @@ Security: no listener, no secret. The skill runs the package managers that the p
 
 ## Develop
 
-Not invoked yet.
+The skill, the mode `caller`, the definition of a major update, and the longer list of checks are written. The `python` skill was used for the unit test. Each language file names where the newest versions stand.
+
+- Decided: an update that changes a workflow file or a gate file stays in the pull request of the small updates, because the owner chose one pull request for them. If wrong: that pull request waits for the owner.
+- Decided: a skipped update stays as a roadmap row, because Git does not hold the report. If wrong: the board has rows that the owner does not need.
+- Decided: a new release line of a runtime, such as Python 3.13 to 3.14, is a major update, because it can remove functions. If wrong: the owner gets more pull requests.
+- Tried on copies of two projects: `make go ARGS='list -m -u all'` and `make npm ARGS='outdated'` print the newest versions. The Go list marked three modules as deprecated, so the skill now treats a successor as a major update.
+- Not tried: a whole run of the skill on a project. The pages for Go and Python were not reachable from this session, so their addresses are not checked. The Node page, the Gradle address, and the PyPI address answered.
+
+`r-review` runs the gates.
 
 ## Review
 
