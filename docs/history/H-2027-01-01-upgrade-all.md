@@ -54,4 +54,26 @@ The skill, the mode `caller`, the definition of a major update, and the longer l
 
 ## Review
 
-Not invoked yet.
+- security: `r-security-check` found nothing. No secret, listener, or input is in the diff.
+- privacy: not touched, no personal data in the diff.
+- ux-ui-design: not touched, no screen in the diff.
+- api-design: not touched, no route and no exported function in the diff.
+- observability: the skill writes each result into the report at once, so a run that stops still shows what it did.
+- performance: one run of the checks for each component. The skill claims no gain in speed.
+- plan: proven: the skill with its steps, skills/r-upgrade-all/SKILL.md and test_upgrade_all_skips_what_breaks_and_writes_a_report.
+- plan: proven: the target version from a source of the day, skills/r-upgrade-all/SKILL.md and test_upgrade_all_skips_what_breaks_and_writes_a_report.
+- plan: proven: the definition of a major update, skills/r-component-upgrade/SKILL.md.
+- plan: proven: held pins and pins of the collection stay, skills/r-upgrade-all/SKILL.md.
+- plan: proven: the report with its results, skills/r-upgrade-all/SKILL.md and test_upgrade_all_skips_what_breaks_and_writes_a_report.
+- plan: proven: the build and the image check beside the gates, skills/r-component-upgrade/SKILL.md and test_upgrade_skills_update_one_component_with_a_baseline.
+- plan: proven: the mode `caller`, skills/r-component-upgrade/SKILL.md and test_upgrade_all_skips_what_breaks_and_writes_a_report.
+- plan: proven: a skipped update gets a roadmap row, skills/r-upgrade-all/SKILL.md and skills/r-component-upgrade/SKILL.md.
+- plan: proven: each language names where the newest versions stand, `upgrade.md` of the five language skills.
+- plan: proven: requirement row, skill list, `r-plan`, README, glossary, diagram, and test, `make links-check` and `make test`.
+- regression: none, this change fixes no fault.
+
+`r-reviewer` found 10 points in the change and 4 in the fixes. All 14 are fixed. The largest were: a project without an image stopped at the first step, a failed major update blocked the later ones, and a pin that names only a line had no result. The author checked the fixes of the last 4 points.
+
+`make gates` passed: editorconfig, format, lint, test, integration, and coverage. No test was skipped. The integration gate of this repository runs nothing. All changed lines of code are covered.
+
+Left alone: the unit test proves the sentences of the skill and not what an agent does with them. No whole run on a project was done.
