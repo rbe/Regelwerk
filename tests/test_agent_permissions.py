@@ -79,7 +79,7 @@ class AgentPermissions(unittest.TestCase):
         """id: R-2027-01-02-zuj"""
         self.write(SETTINGS, "{}")
         include = "include .claude/skills/r-github-pipeline/sdlc.mk\n"
-        self.write("Makefile", f"AGENT_TARGETS = demo-data test my_Test\n{include}")
+        self.write("Makefile", f"override AGENT_TARGETS = demo-data test my_Test\n{include}")
         self.assertEqual(self.make("agent-permissions").returncode, 0)
         entries = self.make_entries()
         self.assertEqual(entries.count("Bash(make demo-data)"), 1)
@@ -112,6 +112,7 @@ class AgentPermissions(unittest.TestCase):
             "a; touch evil",
             "it's",
             "py",
+            "all",
             "publish-container",
         ):
             with self.subTest(name=name):
