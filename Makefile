@@ -39,7 +39,7 @@ include skills/r-board-merge-report/merge-report.mk
 OWNER ?= rbe
 # The merge check, the workflow template, and the hooks reach every project,
 # so a change of them waits for the owner. So does a release (apm.yml).
-MERGE_HOLD_FILES = .github/workflows/ apm.yml hooks/ skills/r-github-pipeline/templates/ci.yml skills/r-github-pipeline/gh.mk skills/r-github-pipeline/ci.mk skills/r-github-pipeline/scripts/ skills/r-project-setup/contract.mk skills/r-project-setup/scripts/agent_permissions.py skills/r-project-setup/scripts/test-run-id.sh skills/r-project-setup/scripts/pre-push.sh
+MERGE_HOLD_FILES = .github/workflows/ apm.yml hooks/ skills/r-github-pipeline/templates/ci.yml skills/r-github-pipeline/gh.mk skills/r-github-pipeline/ci.mk skills/r-github-pipeline/scripts/ skills/r-project-setup/contract.mk skills/r-project-setup/scripts/agent_permissions.py skills/r-project-setup/scripts/test-run-id.sh skills/r-project-setup/scripts/tree-hash.sh skills/r-project-setup/scripts/pre-push.sh
 include skills/r-github-pipeline/gh.mk
 # ci-status, ci-log, and ci-scope for the CI of this collection.
 include skills/r-github-pipeline/ci.mk

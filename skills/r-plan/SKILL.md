@@ -65,7 +65,7 @@ The general rules in `CLAUDE.md` apply.
 <steps>
 1. Read the ADRs and the requirement rows that name the part, and look for an existing function that does the work.
 2. If the request, the code, and the board leave more than one answer that makes sense, the size is normal. Go on with the board in step 1 of the steps above.
-3. Do step 9 with a short Plan section: the sentence of the slice and `- size: small, because <reason>.` Add the line `- rules:` with the ids of step 1, or `- rules: none.` Ask the owner nothing.
+3. Do step 9 with a short Plan section: the sentence of the slice and `- size: small, because <reason>.` Add the line `- rules:` with the ids of step 1 and of each row that the slice adds, or `- rules: none.` Ask the owner nothing.
 </steps>
 </mode>
 

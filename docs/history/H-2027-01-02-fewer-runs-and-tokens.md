@@ -61,8 +61,32 @@ Questions that the code answered:
 - Tests: `test_covered_tests.py`, `test_tested_merge.py`, and `test_agent_permissions.py` are new. `test_merge_check.py`, `test_workflow_sync.py`, `test_vitest_output.py`, `test_ci_template.py`, and `test_project_report.py` changed.
 - Decided: in this repository, the steps of the job `test` skip also for a push that changes only board files after a passed run, as in the projects.
 - Decided: `git diff`, `git log`, and `git show` get no entry, because `--output` writes a file.
+- Decided: `MERGE_HOLD_FILES` of this repository also holds the files that decide which tests run again and what the agent may do without a question.
 - `r-review` runs the gates.
 
 ## Review
 
-Not invoked yet.
+- security: `r-security-check` found 6 points, all fixed or stated. `merge-check` no longer takes code after a comment for types, a changed `TEST_RUN` waits, and `git diff`, `git log`, and `git show` get no entry. The entry for `make` in effect allows every command, and the owner gets this fact with the pull request.
+- privacy: no personal data in the diff. The plan says the same.
+- ux-ui-design: no screen. The plan says the same.
+- api-design: `r-api-design-check` found 2 points. A failure before `&&` counts again, and the plan and `coverage.md` say that `VITEST_TEST` needs the coverage package.
+- observability: `ci-scope`, `make coverage`, `workflow-check`, and `agent-permissions` print what they did or skipped, and why.
+- performance: no timing of this repository is claimed. The numbers in the plan count runs and name their projects.
+- `r-reviewer` read the diff and found 11 points. All are fixed. A second read of the fixes found them removed and named 4 small text points, which are fixed too.
+- Methods, names, and pattern: each macro and function does one thing, and the boundary of the plan holds.
+- Gates: see the result in the pull request. No test was skipped.
+- plan: proven: P20, one list of rules, `test_each_stage_uses_the_line_rules_of_the_plan`.
+- plan: proven: P21, no second test of a merged branch, `test_tested_merge.py` and `CiScopeRecipeTest`.
+- plan: proven: P22, one merge-check and one push, text in `skills/r-review/SKILL.md` and `skills/r-release/SKILL.md`.
+- plan: proven: P23, only the checks that apply, `test_review_runs_every_check_that_needs_no_gate_before_the_gates`.
+- plan: proven: P24, one test run, `test_covered_tests.py` and `test_vitest_output.py`.
+- plan: proven: P25, `make workflow-check`, `test_workflow_sync.py`.
+- plan: proven: P26, a raised version alone, text in `skills/r-release/SKILL.md`.
+- plan: proven: P30, waiting for a long target, text in `skills/r-project-setup/rules.md`.
+- plan: proven: P32, the line `api change:`, `test_merge_check.py`.
+- plan: proven: P33, files without a report, `test_merge_check.py`.
+- plan: proven: P34, checks before the gates, `test_review_runs_every_check_that_needs_no_gate_before_the_gates`.
+- plan: proven: P35, permissions, `test_agent_permissions.py`.
+- plan: proven: P36, small updates together, `test_upgrade_skills_update_one_component_with_a_baseline`.
+- Left alone: the Makefiles of the projects. A project with its own test commands changes them after the release. GNU Make 3.81 and the macOS shell were not run.
+- regression: none, this change fixes no fault.

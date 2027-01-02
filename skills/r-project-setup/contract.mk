@@ -139,7 +139,8 @@ CONTRACT_CMD = $(if $(strip $(value $(2))),$($(2)),@printf '%s\n' "$(1): stub. S
 # The name of the variable ends in TEST_RUN, so merge-check sees a change.
 # A project with two runners uses one report and one call for each of them.
 # A command with a comma stands in a variable. The command runs in a shell of
-# its own, so a failure also counts when && follows the call.
+# its own, so a failure also counts when && follows the call. It sees no
+# shell variable of the recipe, and its failure ends the recipe.
 COVERED_ID = covered_run='$(subst ','\'',$(2))'; covered_id=$$(printf '%s' "$$covered_run" | sh $(CONTRACT_DIR)/scripts/test-run-id.sh)
 COVERED_TESTS = rm -f $(1) $(1).run; mkdir -p $(dir $(1)); sh -euc "$$covered_run" || exit $$?; \
 	if [ -s $(1) ]; then printf '%s %s\n' "$$covered_id" "$$(cksum < $(1))" > $(1).run; fi
