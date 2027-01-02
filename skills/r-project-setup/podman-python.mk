@@ -9,7 +9,10 @@
 ifndef PODMAN_PYTHON_MK
 PODMAN_PYTHON_MK := 1
 
-PYTHON_IMAGE ?= docker.io/library/python:3.13-slim
+# A project can set PYTHON_IMAGE to its tool image. PYTHON_PLAIN_IMAGE is the
+# image of a target that runs before the tool image exists.
+PYTHON_PLAIN_IMAGE = docker.io/library/python:3.13-slim
+PYTHON_IMAGE ?= $(PYTHON_PLAIN_IMAGE)
 PYTHON_UID := $(shell id -u)
 PYTHON_GID := $(shell id -g)
 
