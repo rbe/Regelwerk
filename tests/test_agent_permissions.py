@@ -54,7 +54,46 @@ class AgentPermissions(unittest.TestCase):
         self.write(SETTINGS, "{}")
         result = self.make("workflow-sync")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("Bash(make:*)", self.settings()["permissions"]["allow"])
+        self.assertIn("Bash(make test)", self.settings()["permissions"]["allow"])
+
+    def make_entries(self):
+        allow = self.settings()["permissions"]["allow"]
+        return [entry for entry in allow if entry.startswith("Bash(make")]
+
+    def test_each_make_entry_is_one_exact_command(self):
+        """id: R-2027-01-02-zuj"""
+        self.write(SETTINGS, "{}")
+        self.make("agent-permissions")
+        safe = r"Bash\(make [a-z-]+( (TOPIC=all|WAIT=1|KIND=(R|W|ADR|P)))?\)"
+        for entry in self.make_entries():
+            self.assertRegex(entry, rf"^{safe}$")
+        words = " ".join(self.make_entries())
+        for name in (
+            "OWNER_OK py apm npm go swift publish-container publish-tags login"
+            " release-tag cleanup-container-versions cleanup-actions-artifacts"
+            " install uninstall skills-update agent-permissions workflow-sync"
+        ).split():
+            self.assertNotRegex(words, rf"(^|[ (]){name}([ )=]|$)")
+
+    def test_a_project_registers_its_own_targets(self):
+        """id: R-2027-01-02-zuj"""
+        self.write(SETTINGS, "{}")
+        include = "include .claude/skills/r-github-pipeline/sdlc.mk\n"
+        self.write("Makefile", f"AGENT_TARGETS = demo-data test\n{include}")
+        self.assertEqual(self.make("agent-permissions").returncode, 0)
+        entries = self.make_entries()
+        self.assertEqual(entries.count("Bash(make demo-data)"), 1)
+        self.assertEqual(entries.count("Bash(make test)"), 1)
+
+    def test_a_registered_name_with_a_wildcard_or_a_variable_stops(self):
+        """id: R-2027-01-02-zuj"""
+        include = "include .claude/skills/r-github-pipeline/sdlc.mk\n"
+        for name in ("test:*", "ARGS=1", "-f"):
+            with self.subTest(name=name):
+                self.write(SETTINGS, "{}")
+                self.write("Makefile", f"AGENT_TARGETS = '{name}'\n{include}")
+                self.assertNotEqual(self.make("agent-permissions").returncode, 0)
+                self.assertEqual((self.root / SETTINGS).read_text(), "{}")
 
     def test_no_entry_lets_git_write(self):
         """id: R-2027-01-02-zuj"""
