@@ -14,6 +14,7 @@ NODE = ROOT / "skills" / "r-node" / "node.mk"
 PYTHON = ROOT / "skills" / "r-project-setup" / "podman-python.mk"
 JVM = ROOT / "skills" / "r-jvm" / "jvm.mk"
 GO = ROOT / "skills" / "r-go" / "go.mk"
+SWIFT = ROOT / "skills" / "r-swift" / "swift.mk"
 TOOLS_MK = ROOT / "skills" / "r-project-setup" / "tools.mk"
 GH_MK = ROOT / "skills" / "r-github-pipeline" / "gh.mk"
 
@@ -221,6 +222,22 @@ class GoRunArguments(unittest.TestCase):
         """id: R-186"""
         go = expand(GO, "GO_RUN", "GO_RUN_ARGS=-e CGO_ENABLED=0", tools="host")
         self.assertEqual(go, "env GOFLAGS=-buildvcs=false")
+
+
+class SwiftRunArguments(unittest.TestCase):
+    def test_swift_run_carries_the_network_and_the_project_arguments(self):
+        """id: R-186 R-2027-01-01-44t"""
+        swift = expand(
+            SWIFT,
+            "SWIFT",
+            "PODMAN_NET_ARGS=--network host",
+            "SWIFT_RUN_ARGS=-e TOKEN",
+        )
+        self.assertRegex(swift, r"--network host -e TOKEN \S*swift:\S+ swift$")
+
+    def test_host_mode_runs_swift_from_the_path(self):
+        """id: R-186"""
+        self.assertEqual(expand(SWIFT, "SWIFT", tools="host"), "swift")
 
 
 class ToolRun(unittest.TestCase):

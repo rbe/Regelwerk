@@ -491,11 +491,11 @@ class UndefinedVariableTest(unittest.TestCase):
 class EditorconfigTemplate(unittest.TestCase):
     TEMPLATE = ROOT / "skills" / "r-project-setup" / "templates" / "editorconfig"
 
-    def test_a_formatter_owns_the_layout_of_go_java_and_python(self):
+    def test_a_formatter_owns_the_layout_of_go_java_python_and_swift(self):
         """id: R-2026-12-22-8qx"""
         config = configparser.ConfigParser()
         config.read_string("[top]\n" + self.TEMPLATE.read_text(encoding="utf-8"))
-        section = config["{*.go,go.mod,go.sum,*.java,*.py}"]
+        section = config["{*.go,go.mod,go.sum,*.java,*.py,*.swift}"]
         self.assertEqual(section["indent_style"], "unset")
         self.assertEqual(section["indent_size"], "unset")
         self.assertNotIn("*.py", config.sections())

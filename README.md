@@ -79,7 +79,7 @@ A choice that must hold becomes a requirement row, a sentence in an ADR, or a ne
 
 ## How a project is built, tested, and delivered
 
-A person and an agent type only `make` and Git. Make runs every other tool in a Podman image, so the host needs only Make, Git, and Podman ([R-75](docs/requirements/project-setup.md#r-75)). Only a target that `HOST_TARGETS` names runs a tool on the host ([R-2026-12-22-63v](docs/requirements/project-setup.md#r-2026-12-22-63v)). A laptop and GitHub run the same targets:
+A person and an agent type only `make` and Git. Make runs each other tool in the environment that its toolchain needs. The standard is a Podman image with Linux, so the host needs only Make, Git, and Podman. Apple tools run on macOS with Xcode ([R-75](docs/requirements/project-setup.md#r-75)). Only a target that `HOST_TARGETS` names runs a tool on the host ([R-2026-12-22-63v](docs/requirements/project-setup.md#r-2026-12-22-63v)). A laptop and GitHub run the same targets:
 
 | Step | Command | What it does |
 | --- | --- | --- |
@@ -106,7 +106,7 @@ A project is installable with `make setup && make build && make install`, and us
 - A project sets `IMAGE_FROM_DIST = 1` to take the defaults for an image that holds only `build/dist`: `IMAGE_CONTEXT`, `CONTAINERFILE`, and `IMAGE_PREPARE` ([R-2026-12-22-s6z](docs/requirements/github-pipeline.md#r-2026-12-22-s6z)).
 - A container serves https only and listens on 8443 by default. `make run` and the launcher bind `HOST_PORT`, which the project sets in its own `Makefile`, from 8444 on, so no two projects share a port ([R-115](docs/requirements/github-pipeline.md#r-115)). `HOST_PORT` has no default. No project binds host port 8080 or 8443: they stay free for other projects in development and test. [`references/ports.md`](skills/r-github-pipeline/references/ports.md) of `r-github-pipeline` holds the port rules.
 - A project with `tools/Containerfile` has one tool image for every language: `tool-image.mk` of `r-project-setup` builds `localhost/NAME-tools:CHECKSUM`, and the contract targets build it first. A language runner uses `$(TOOL_IMAGE)`. `TOOL_IMAGE_TAR` is the file of the CI cache, and `templates/ci.yml` caches it in plain steps.
-- `PODMAN_SOCKET`, `PODMAN_SOCKET_ARGS`, and the target `podman-socket` are in `tools.mk` of `r-project-setup`. A project adds `$(PODMAN_SOCKET_ARGS)` to `NODE_RUN_ARGS`, `PYTHON_RUN_ARGS`, `GO_RUN_ARGS`, `GRADLE_RUN_ARGS`, or `TOOL_RUN_ARGS`.
+- `PODMAN_SOCKET`, `PODMAN_SOCKET_ARGS`, and the target `podman-socket` are in `tools.mk` of `r-project-setup`. A project adds `$(PODMAN_SOCKET_ARGS)` to `NODE_RUN_ARGS`, `PYTHON_RUN_ARGS`, `GO_RUN_ARGS`, `GRADLE_RUN_ARGS`, `SWIFT_RUN_ARGS`, or `TOOL_RUN_ARGS`.
 - A Node project with a page sets `DEV_SERVER = 1` and `DEV_PORT`. `make dev` then runs the page from its source on `127.0.0.1:DEV_PORT`, and a change shows without a build ([R-2026-12-27-ff2](docs/requirements/node.md#r-2026-12-27-ff2)). It may use http, because it ships nowhere.
 - A project with no native install sets `INSTALL_LAUNCHER = 1`. `make install` then writes the launcher `PREFIX/bin/IMAGE_NAME` (the name in lower case), and `make uninstall` removes it. `make install` builds no image: `make image` stays a separate step. The launcher runs the image of the variable `<NAME>_IMAGE`, else `LOCAL_IMAGE`, else `IMAGE:latest`. `LAUNCH_ARGS` adds `podman run` arguments, and an empty `HOST_PORT` publishes no port. A mount of `$PWD` takes `--security-opt label=disable` and no `:Z`.
 - `make all` runs `make clean`, `make setup`, `make build`, `make image`, and `make install` in that order and stops at the first failure. It leaves out `image` without `PUBLISH_IMAGE = 1`, or when `BUILD_CMD` calls `image-ci`. It leaves out `install` without `INSTALL_LAUNCHER = 1`. `ALL_STEPS` replaces the list ([R-208](docs/requirements/github-pipeline.md#r-208)).
@@ -130,7 +130,7 @@ The host needs GNU Make 3.81 or newer, Git, and Podman. It needs no other tool: 
 
 1. It checks that Make, Git, and Podman run on the machine, with `make -f .claude/skills/r-project-setup/doctor.mk doctor`. Once the Makefile has the include, `make doctor` is the same check, and `make setup` runs it first.
 2. It reads the project: the language, the remote, and the tests. It asks you only what the files do not tell, such as how the project ships.
-3. It runs `r-project-setup` in report mode, then in setup mode. Setup mode asks how the project ships, copies the Makefile template of the language, and runs the tooling target of that language: `make node-tooling`, `make python-tooling`, `make jvm-tooling`, `make go-tooling`, or `make shell-tooling`. It writes `CLAUDE.md`, `.editorconfig`, and `.gitignore`, and commits with `.claude/skills/`, `apm.yml`, and `apm.lock.yaml`.
+3. It runs `r-project-setup` in report mode, then in setup mode. Setup mode asks how the project ships, copies the Makefile template of the language, and runs the tooling target of that language: `make node-tooling`, `make python-tooling`, `make jvm-tooling`, `make go-tooling`, `make swift-tooling`, or `make shell-tooling`. It writes `CLAUDE.md`, `.editorconfig`, and `.gitignore`, and commits with `.claude/skills/`, `apm.yml`, and `apm.lock.yaml`.
 4. When the project publishes through GitHub, it runs `r-github-pipeline`: one workflow, a `Containerfile`, and the targets of the pipeline.
 5. It records each rule the project already follows as an ADR or a requirement row, and gives each existing test the `id:` of the row it proves.
 6. It runs every gate. It stops when one fails.
@@ -318,7 +318,7 @@ dependencies:
         - r-upgrade-all           # updates every component, skips what breaks, and reports
         - r-token-cost-report     # counts the tokens an agent reads, on request
         - r-github-pipeline   # when the project publishes through GitHub
-        - r-node              # or r-python, r-jvm, r-go: the language skills the project uses
+        - r-node              # or r-python, r-jvm, r-go, r-swift: the language skills the project uses
         - r-shell
         - r-security
 ```

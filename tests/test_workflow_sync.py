@@ -44,6 +44,7 @@ class Project(unittest.TestCase):
 class WorkflowSync(Project):
     CI = ".github/workflows/ci.yml"
     CLIENT = ".github/workflows/publish-client.yml"
+    APP = ".github/workflows/apple-app.yml"
 
     def test_the_project_file_becomes_a_copy_of_the_template(self):
         """id: R-183"""
@@ -66,6 +67,21 @@ class WorkflowSync(Project):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertFalse((self.root / self.CI).exists())
         self.assertFalse((self.root / self.CLIENT).exists())
+        self.assertFalse((self.root / self.APP).exists())
+
+    def test_the_workflow_of_an_apple_app_comes_from_r_swift(self):
+        """id: R-183"""
+        template = ROOT / "skills" / "r-swift" / "templates" / "apple-app.yml"
+        self.write(self.APP, "# An older workflow.\n")
+        self.assertEqual(self.make("workflow-sync").returncode, 0)
+        self.assertEqual(self.read(self.APP), template.read_text(encoding="utf-8"))
+
+    def test_a_project_without_r_swift_keeps_its_own_file(self):
+        """id: R-183"""
+        shutil.rmtree(self.root / ".claude" / "skills" / "r-swift")
+        self.write(self.APP, "# My workflow.\n")
+        self.assertEqual(self.make("workflow-sync").returncode, 0)
+        self.assertEqual(self.read(self.APP), "# My workflow.\n")
 
 
 class PipelineReport(Project):
