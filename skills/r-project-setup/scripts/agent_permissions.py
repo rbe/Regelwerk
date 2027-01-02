@@ -21,7 +21,16 @@ import sys
 from pathlib import Path
 
 SETTINGS = Path(".claude/settings.json")
-TARGET = re.compile(r"[a-z0-9][a-z0-9-]*")
+TARGET = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]*")
+# Targets of this collection that a project cannot register.
+REFUSED = set(
+    """
+py apm npm go swift install uninstall login gh-login gh-token publish-container
+publish-tags release-tag cleanup-container-versions cleanup-actions-artifacts
+skills-install skills-update skills-bump skills-update-ci skills-merge-ci
+agent-permissions workflow-sync
+""".split()
+)
 
 # No target here publishes an image, sets a tag, deletes on GitHub, installs on
 # the machine, or takes a command in ARGS. pull-request-merge merges only when
@@ -69,12 +78,19 @@ def with_permissions(settings: dict, wanted: list[str]) -> dict:
     return {**settings, "permissions": {**permissions, "allow": allow}}
 
 
+def warn_about_wildcards(allow: list[str]) -> None:
+    """Names each entry of the project that allows more than one make command."""
+    for entry in allow:
+        if re.match(r"Bash(\(make\b.*\*|$|\(\*\))", entry):
+            print(f"agent-permissions: {entry} in {SETTINGS} allows any command.")
+
+
 def main(project_targets: list[str]) -> int:
     for target in project_targets:
-        if not TARGET.fullmatch(target):
+        if target in REFUSED or not TARGET.fullmatch(target):
             print(
-                f"agent-permissions: AGENT_TARGETS holds {target}, which is no"
-                " target name. Nothing changed.",
+                f"agent-permissions: AGENT_TARGETS holds {target}. That is no target"
+                " name, or a target that always asks. settings.json did not change.",
                 file=sys.stderr,
             )
             return 1
@@ -87,6 +103,7 @@ def main(project_targets: list[str]) -> int:
         print(f"agent-permissions: {SETTINGS} is no JSON: {error}", file=sys.stderr)
         return 1
     wanted = with_permissions(settings, entries(project_targets))
+    warn_about_wildcards(wanted["permissions"]["allow"])
     if wanted == settings:
         print(f"agent-permissions: {SETTINGS} has every entry. Nothing changed.")
         return 0
@@ -99,4 +116,4 @@ def main(project_targets: list[str]) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    sys.exit(main(" ".join(sys.argv[1:]).split()))

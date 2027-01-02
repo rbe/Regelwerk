@@ -79,21 +79,47 @@ class AgentPermissions(unittest.TestCase):
         """id: R-2027-01-02-zuj"""
         self.write(SETTINGS, "{}")
         include = "include .claude/skills/r-github-pipeline/sdlc.mk\n"
-        self.write("Makefile", f"AGENT_TARGETS = demo-data test\n{include}")
+        self.write("Makefile", f"AGENT_TARGETS = demo-data test my_Test\n{include}")
         self.assertEqual(self.make("agent-permissions").returncode, 0)
         entries = self.make_entries()
         self.assertEqual(entries.count("Bash(make demo-data)"), 1)
         self.assertEqual(entries.count("Bash(make test)"), 1)
+        self.assertEqual(entries.count("Bash(make my_Test)"), 1)
 
-    def test_a_registered_name_with_a_wildcard_or_a_variable_stops(self):
+    def test_only_a_makefile_registers_a_target(self):
+        """id: R-2027-01-02-zuj"""
+        self.write(SETTINGS, "{}")
+        env = support.clean_env(TOOLS="host", AGENT_TARGETS="from-env")
+        result = support.run_make(self.root, "agent-permissions", env=env)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("Bash(make from-env)", self.make_entries())
+
+    def test_an_entry_of_the_project_with_a_wildcard_stays_and_is_named(self):
+        """id: R-2027-01-02-zuj"""
+        self.write(SETTINGS, '{"permissions": {"allow": ["Bash(make:*)"]}}')
+        result = self.make("agent-permissions")
+        self.assertIn("Bash(make:*) in .claude/settings.json allows any", result.stdout)
+        self.assertEqual(self.make_entries()[0], "Bash(make:*)")
+
+    def test_a_name_that_is_no_target_or_always_asks_stops(self):
         """id: R-2027-01-02-zuj"""
         include = "include .claude/skills/r-github-pipeline/sdlc.mk\n"
-        for name in ("test:*", "ARGS=1", "-f"):
+        for name in (
+            "test:*",
+            "ARGS=1",
+            "-f",
+            "*",
+            "a; touch evil",
+            "it's",
+            "py",
+            "publish-container",
+        ):
             with self.subTest(name=name):
                 self.write(SETTINGS, "{}")
-                self.write("Makefile", f"AGENT_TARGETS = '{name}'\n{include}")
+                self.write("Makefile", f"AGENT_TARGETS = {name}\n{include}")
                 self.assertNotEqual(self.make("agent-permissions").returncode, 0)
                 self.assertEqual((self.root / SETTINGS).read_text(), "{}")
+                self.assertFalse((self.root / "evil").exists())
 
     def test_no_entry_lets_git_write(self):
         """id: R-2027-01-02-zuj"""

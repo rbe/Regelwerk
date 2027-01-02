@@ -509,6 +509,12 @@ declare type Map2 = Record<
         self.commit({"Makefile": f"MERGE_UNMEASURED_FILES = src/\n{include}"})
         self.assert_waits("alters a setting of merge-check")
 
+    def test_a_new_target_that_the_agent_may_run_waits(self):
+        """id: R-2027-01-02-zuj"""
+        include = "include .claude/skills/r-github-pipeline/sdlc.mk\n"
+        self.commit({"Makefile": f"AGENT_TARGETS = demo-data\n{include}"})
+        self.assert_waits("alters a setting of merge-check")
+
     def test_a_change_of_the_one_test_run_waits(self):
         """id: R-2026-12-28-26e"""
         include = "include .claude/skills/r-github-pipeline/sdlc.mk\n"
