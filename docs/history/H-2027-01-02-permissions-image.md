@@ -25,4 +25,14 @@ proposals: []
 
 ## Review
 
-Not invoked yet.
+The session that wrote the change read the diff. It started no check agents, because the change is small.
+
+- security: the target gets no new input. The plain image is the default image of every other Python target.
+- privacy: no personal data.
+- ux-ui-design: no screen.
+- api-design: one new makefile variable, and no changed one.
+- observability: the output of the target stays the same.
+- performance: the update job builds no tool image for one script.
+- plan: proven: the target runs without the tool image, `test_it_needs_no_tool_image_of_the_project`, and a run with Podman in a copy of that project, where the tool image did not exist.
+- regression: none found. `make gates` passed in Podman, with the other tests of `tests/test_agent_permissions.py`.
+- Not run: the update job on GitHub, and GNU Make 3.81 on macOS.
