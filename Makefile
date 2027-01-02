@@ -37,7 +37,7 @@ include skills/r-board-merge-report/merge-report.mk
 OWNER ?= rbe
 # The merge check, the workflow template, and the hooks reach every project,
 # so a change of them waits for the owner. So does a release (apm.yml).
-MERGE_HOLD_FILES = .github/workflows/ apm.yml hooks/ skills/r-github-pipeline/templates/ci.yml skills/r-github-pipeline/gh.mk skills/r-github-pipeline/scripts/ skills/r-project-setup/scripts/pre-push.sh
+MERGE_HOLD_FILES = .github/workflows/ apm.yml hooks/ skills/r-github-pipeline/templates/ci.yml skills/r-github-pipeline/gh.mk skills/r-github-pipeline/protect.mk skills/r-github-pipeline/scripts/ skills/r-project-setup/scripts/pre-push.sh
 include skills/r-github-pipeline/gh.mk
 
 # READ_VERSION prints the version of apm.yml, from a file or a pipe.

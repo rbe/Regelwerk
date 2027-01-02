@@ -20,8 +20,9 @@ case "$*" in
     *"/rulesets?"*) ;;
     *"users/o --jq"*) echo 11 ;;
     *"users/second --jq"*) echo 22 ;;
-    *"repos/o/old --jq"*) echo "o/new master" ;;
-    *"repos/o/"*) name=${2#repos/}; echo "$name main" ;;
+    *"repos/org/team --jq"*) echo "org/team Organization main" ;;
+    *"repos/o/old --jq"*) echo "o/new User master" ;;
+    *"repos/o/"*) name=${2#repos/}; echo "$name User main" ;;
     *) echo "fake gh: unexpected $*" >&2; exit 2 ;;
 esac
 """
@@ -57,18 +58,18 @@ class BranchProtection(support.CollectionRepository):
 
     def test_without_apply_it_shows_the_plan_and_writes_nothing(self):
         """id: R-2027-01-02-r38"""
-        result = self.protect("REPOS=o/one o/ruled")
+        result = self.protect("PROTECT_REPOS=o/one o/ruled")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("o/one, branch main", result.stdout)
         self.assertIn("no ruleset default-branch-protection", result.stdout)
         self.assertIn("ruleset disabled, rules deletion", result.stdout)
-        self.assertIn("only o may push and merge", result.stdout)
+        self.assertIn("only o (id 11) may push and merge", result.stdout)
         self.assertIn("nothing written", result.stdout)
         self.assertEqual(self.writes(), [])
 
     def test_apply_lets_only_the_owner_push_and_asks_others_for_an_approval(self):
         """id: R-2027-01-02-r38"""
-        result = self.protect("REPOS=o/one", APPLY="1")
+        result = self.protect("PROTECT_REPOS=o/one", APPLY="1")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.writes(), ["-X POST repos/o/one/rulesets"])
         body = self.body()
@@ -86,14 +87,14 @@ class BranchProtection(support.CollectionRepository):
 
     def test_a_second_apply_updates_the_same_ruleset(self):
         """id: R-2027-01-02-r38"""
-        result = self.protect("REPOS=o/ruled", APPLY="1")
+        result = self.protect("PROTECT_REPOS=o/ruled", APPLY="1")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.writes(), ["-X PUT repos/o/ruled/rulesets/77"])
 
     def test_members_and_approvals_come_from_the_variables(self):
         """id: R-2027-01-02-r38"""
         result = self.protect(
-            "REPOS=o/one",
+            "PROTECT_REPOS=o/one",
             "PROTECT_MEMBERS=o second",
             "PROTECT_APPROVALS=2",
             APPLY="1",
@@ -106,32 +107,71 @@ class BranchProtection(support.CollectionRepository):
 
     def test_an_unknown_member_writes_nothing(self):
         """id: R-2027-01-02-r38"""
-        result = self.protect("REPOS=o/one", "PROTECT_MEMBERS=o ghost", APPLY="1")
+        result = self.protect(
+            "PROTECT_REPOS=o/one", "PROTECT_MEMBERS=o ghost", APPLY="1"
+        )
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(self.writes(), [])
 
     def test_a_name_without_owner_and_a_renamed_repository_are_found(self):
         """id: R-2027-01-02-r38"""
-        result = self.protect("REPOS=old", APPLY="1")
+        result = self.protect("PROTECT_REPOS=old", APPLY="1")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("o/new, branch master", result.stdout)
         self.assertEqual(self.writes(), ["-X POST repos/o/new/rulesets"])
 
     def test_a_failed_repository_fails_after_every_repository_was_tried(self):
         """id: R-2027-01-02-r38"""
-        result = self.protect("REPOS=o/broken o/one", APPLY="1")
+        result = self.protect("PROTECT_REPOS=o/broken o/one", APPLY="1")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("failed for o/broken.", result.stderr)
         self.assertEqual(self.writes(), ["-X POST repos/o/one/rulesets"])
 
     def test_no_token_or_a_wrong_number_stops_before_any_call(self):
         """id: R-2027-01-02-r38"""
-        result = self.protect("REPOS=o/one", token="")
+        result = self.protect("PROTECT_REPOS=o/one", token="")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("Set GH_TOKEN", result.stderr)
-        result = self.protect("REPOS=o/one", "PROTECT_APPROVALS=many")
+        result = self.protect("PROTECT_REPOS=o/one", "PROTECT_APPROVALS=many")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("a number from 0 to 10", result.stderr)
+        self.assertFalse(self.log.exists())
+
+    def test_the_repository_of_the_project_is_the_default(self):
+        """id: R-2027-01-02-r38"""
+        result = self.protect("NAME=mine")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("o/mine, branch main", result.stdout)
+
+    def test_only_the_ruleset_of_this_name_in_this_repository_is_read(self):
+        """id: R-2027-01-02-r38"""
+        self.protect("PROTECT_REPOS=o/ruled", APPLY="1")
+        calls = self.log.read_text(encoding="utf-8").splitlines()
+        listing = [c for c in calls if "/rulesets?" in c]
+        self.assertEqual(len(listing), 1)
+        self.assertIn("includes_parents=false", listing[0])
+        self.assertIn('select(.name == "default-branch-protection")', listing[0])
+
+    def test_a_ruleset_without_a_member_is_never_written(self):
+        """id: R-2027-01-02-r38"""
+        result = self.protect("PROTECT_REPOS=org/team", APPLY="1")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Set PROTECT_MEMBERS", result.stderr)
+        self.assertEqual(self.writes(), [])
+
+    def test_blank_members_mean_the_owner(self):
+        """id: R-2027-01-02-r38"""
+        result = self.protect("PROTECT_REPOS=o/one", APPLY="1", PROTECT_MEMBERS="  ")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual([a["actor_id"] for a in self.body()["bypass_actors"]], [11])
+
+    def test_a_value_that_is_no_name_stops_before_any_call(self):
+        """id: R-2027-01-02-r38"""
+        for value in ("*", "o/a;id", "o/a'b", 'o/a"b', "/one", "o/", "a/b/c"):
+            with self.subTest(value=value):
+                result = self.protect(f"PROTECT_REPOS={value}", APPLY="1")
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("branch-protection:", result.stderr)
         self.assertFalse(self.log.exists())
 
 

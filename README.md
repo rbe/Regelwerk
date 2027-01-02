@@ -183,19 +183,19 @@ A project that publishes through GitHub follows the newest tag without a person.
 
 ### Protect the default branch
 
-`make branch-protection` protects the default branch of a repository on GitHub, if you want that ([R-2027-01-02-r38](docs/requirements/github-pipeline.md#r-2027-01-02-r38)). Then only you push to it and merge into it, and a pull request of anyone else needs an approval. The target works in this collection and in each project that publishes through GitHub.
+`make branch-protection` protects the default branch of a repository on GitHub, if you want that ([R-2027-01-02-r38](docs/requirements/github-pipeline.md#r-2027-01-02-r38)). Then only you push to it and merge into it. A pull request of anyone else waits until you merge it. The target works in this collection and in each project that publishes through GitHub.
 
 ```sh
 export GH_TOKEN="$(gh auth token)"
-make branch-protection REPOS='owner/one owner/two'
-make branch-protection REPOS='owner/one owner/two' APPLY=1
+make branch-protection PROTECT_REPOS='owner/one owner/two'
+make branch-protection PROTECT_REPOS='owner/one owner/two' APPLY=1
 ```
 
-- The first `make` line only shows the protection that exists and the planned one. `APPLY=1` writes it. You can run it again at any time. Without `REPOS`, it takes the repository of the current folder.
-- The token needs the permission Administration write on each repository. The token of `gh auth login` has it for your own repositories.
-- `PROTECT_MEMBERS='login-one login-two'` names the people who may push and merge. The default is the owner of the repository. `PROTECT_APPROVALS` is the number of approvals, by default `1`.
+- The first `make` line only shows the protection that exists and the planned one. `APPLY=1` writes it. You can run it again at any time. Without `PROTECT_REPOS`, it takes the repository of the current folder.
+- `GH_TOKEN` is a token with the permission Administration write on each repository. The first line takes the token of `gh`, if `gh` is installed. If not, create a token on GitHub.
+- `PROTECT_MEMBERS='login-one login-two'` names the people who may push and merge. The default is the owner of the repository. `PROTECT_APPROVALS` is the number of approvals that GitHub asks for, by default `1`. A member can merge without them.
 - The members bypass the rules, because GitHub lets no author approve their own pull request. An agent that works with your account can therefore still merge your pull requests.
-- The automatic update merges with `SKILLS_TOKEN`. If that secret is not a token of a member, its pull request waits for a member after the protection is on.
+- The automatic update merges with `SKILLS_TOKEN`. After the protection is on, that secret must be a token of a member. If not, the job `skills-merge` fails, and the pull request of the update stays open until a member merges it.
 - GitHub protects a private repository only on a paid plan.
 - To remove the protection, delete the ruleset `default-branch-protection` in the settings of the repository, under "Rules".
 

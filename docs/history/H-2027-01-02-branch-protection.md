@@ -20,7 +20,7 @@ A Make target sets one GitHub ruleset on the default branch of each named reposi
 - ux-ui-design: no screen.
 - api-design: one target and three variables. No HTTP route.
 - observability: the target prints the present and the planned state for each repository, and each failure with the message of GitHub.
-- performance: three or four calls for each repository.
+- performance: three to five calls for each repository.
 - size: normal, because it adds a check of who may do something.
 - boundary: `protect.mk` owns the ruleset and calls GitHub only through `GH` of `gh.mk`. It stores no state, GitHub holds it.
 
