@@ -124,6 +124,28 @@ CONTRACT_CMD = $(if $(strip $(value $(2))),$($(2)),@printf '%s\n' "$(1): stub. S
 # $(TOOL_IMAGE_ENSURE) of tool-image.mk, which builds the tool image of the
 # project when tools/Containerfile exists and does nothing otherwise.
 #
+# One test run serves make test and make coverage. A language makefile or a
+# project writes the run with coverage once, and both targets use it:
+#   MY_RUN = <the command of the tests, which writes build/coverage/lcov.info>
+#   TEST_CMD = $(call COVERED_RUN,build/coverage/lcov.info,$(MY_RUN))
+#   COVERAGE_CMD = set -eu; \
+#   	$(call COVERED_ONCE,build/coverage/lcov.info,$(MY_RUN)); \
+#   	REPORT=build/coverage/lcov.info $(DIFF_COVER)
+# COVERED_RUN always runs the tests. After a pass it writes the id of the run
+# beside the report, as lcov.info.run: the files before the run, and the
+# command. COVERED_ONCE runs the tests only when the report is missing, or
+# when a file or the command is another one than in that id.
+# A project with two runners uses one report and one call for each of them.
+# A command with a comma stands in a variable. A call stands between
+# semicolons, and never before &&, because sh then ignores set -e inside it.
+COVERED_ID = covered_run='$(subst ','\'',$(2))'; covered_id=$$(printf '%s' "$$covered_run" | sh $(CONTRACT_DIR)/scripts/test-run-id.sh)
+COVERED_TESTS = rm -f $(1).run; mkdir -p $(dir $(1)); eval "$$covered_run"; printf '%s\n' "$$covered_id" > $(1).run
+COVERED_RUN = { set -eu; $(COVERED_ID); $(COVERED_TESTS); }
+COVERED_ONCE = { set -eu; $(COVERED_ID); \
+	if [ -s $(1) ] && [ "$$(cat $(1).run 2>/dev/null)" = "$$covered_id" ]; then \
+	  printf '%s\n' "coverage: the tests already passed on these files. $(1) comes from that run."; \
+	else $(COVERED_TESTS); fi; }
+
 # The project stub. doctor.mk makes doctor the first prerequisite of
 # setup. setup installs no tool on the host: every tool is a Podman
 # image behind a target.
