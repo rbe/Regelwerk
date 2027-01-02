@@ -267,7 +267,11 @@ class CollectionWorkflow(unittest.TestCase):
         text = COLLECTION_CI.read_text(encoding="utf-8")
         found = jobs(text)
         for target in ("editorconfig", "format", "lint", "test"):
-            self.assertIn(f"      - run: make {target}\n", found["test"])
+            self.assertIn(
+                "      - if: steps.scope.outputs.tested != 'true'\n"
+                f"        run: make {target}\n",
+                found["test"],
+            )
         tag = found["release-tag"]
         self.assertIn("    needs: test\n", tag)
         self.assertIn(

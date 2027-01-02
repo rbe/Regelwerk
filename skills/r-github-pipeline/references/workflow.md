@@ -18,9 +18,10 @@ setup ──┬── build ──┬── publish-container ──┐
 - `report` has `if: ${{ !cancelled() && github.event_name != 'schedule' && inputs.job != 'skills-update' }}` and is the last job, except for `skills-merge`.
 - `skills-merge` has `!cancelled()` in its `if:`, because `publish-container` is skipped and the implicit `success()` would skip the job. It runs when the branch starts with `regelwerk-v` or `ralfskills-v`, `report` passed, and the run is a push or a dispatch of the job `report`. It runs `make skills-merge-ci` with the permissions of `skills-update`, with `SKILLS_AUTO_MERGE` (the repository variable of the same name), and with `JOB_RESULTS`, the results of the jobs that it needs. So an update pull request merges at the end of its own CI run and does not wait for the scheduled run (R-2026-12-14-2n9).
 - `setup` runs `make cleanup-actions-artifacts` before it uploads.
-- `setup` checks out the full history and then runs `make ci-scope`. The job output `board-only` comes from that step.
+- `setup` checks out the full history and then runs `make ci-scope`. The step output `board-only` and the job output `tested` come from that step.
 - If a push changes only the files of `CI_BOARD_FILES` and the CI run of its base commit passed, `setup` skips `make setup`. Then `build` and `test` skip, and `publish-*` skips with them.
 - The close of a task changes only board files, so its push runs no `make setup`, no `make build`, and no `make test`. `report` still runs.
+- After a merge to the default branch, `build`, `test`, and `docs` skip when `make ci-scope` prints `tested=true`: the merge commit holds exactly the files of the branch, and the push run of the branch passed. `setup` runs, because it saves the caches for each branch. With `AUTO_PUBLISH`, every job runs.
 - A skipped job counts as passed for `make ci-status` and `make pull-request-merge`. A `workflow_dispatch` run never skips a job this way.
 
 ## Triggers and permissions

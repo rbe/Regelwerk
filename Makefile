@@ -10,8 +10,10 @@ PYTHON_IMAGE = docker.io/library/python:3.13
 # No install step. Ruff and editorconfig-checker are container images.
 SETUP_CMD = true
 BUILD_CMD = true
-UNIT_TESTS = skills/r-record/scripts/test_record.py skills/r-project-report/scripts/test_project_report.py skills/r-board-merge-report/scripts/test_board_numbers.py skills/r-project-setup/scripts/test_check_docs.py skills/r-project-setup/scripts/test_render_docs.py tests/test_hooks.py tests/test_gates.py tests/test_run_arguments.py tests/test_artifact_cleanup.py tests/test_skills_bump.py tests/test_skills_update_ci.py tests/test_test_changed.py tests/test_container_targets.py tests/test_tool_image.py tests/test_gradle_reports.py tests/test_host_targets.py tests/test_ci_template.py tests/test_release_tag.py tests/test_release_check.py tests/test_release_notes.py tests/test_release_dispatch.py tests/test_workflow_sync.py tests/test_keyring_token.py tests/test_typecheck.py tests/test_target_logs.py tests/test_pull_request.py tests/test_agents.py tests/test_node_deps.py tests/test_dev_server.py tests/test_merge_check.py tests/test_skipped_tests.py tests/test_agent_test.py tests/test_hidden_characters.py tests/test_rule_changes.py tests/test_apple_app.py tests/test_vitest_output.py
-TEST_CMD = $(PYTHON) -m unittest $(UNIT_TESTS)
+UNIT_TESTS = skills/r-record/scripts/test_record.py skills/r-project-report/scripts/test_project_report.py skills/r-board-merge-report/scripts/test_board_numbers.py skills/r-project-setup/scripts/test_check_docs.py skills/r-project-setup/scripts/test_render_docs.py tests/test_hooks.py tests/test_gates.py tests/test_run_arguments.py tests/test_artifact_cleanup.py tests/test_skills_bump.py tests/test_skills_update_ci.py tests/test_test_changed.py tests/test_container_targets.py tests/test_tool_image.py tests/test_gradle_reports.py tests/test_host_targets.py tests/test_ci_template.py tests/test_release_tag.py tests/test_release_check.py tests/test_release_notes.py tests/test_release_dispatch.py tests/test_workflow_sync.py tests/test_keyring_token.py tests/test_typecheck.py tests/test_target_logs.py tests/test_pull_request.py tests/test_agents.py tests/test_node_deps.py tests/test_dev_server.py tests/test_merge_check.py tests/test_skipped_tests.py tests/test_agent_test.py tests/test_hidden_characters.py tests/test_rule_changes.py tests/test_apple_app.py tests/test_vitest_output.py tests/test_covered_tests.py tests/test_tested_merge.py tests/test_agent_permissions.py
+# make coverage uses the run of make test again, when no file changed.
+TEST_RUN = $(COVERAGE_PYTHON) skills/r-project-report/scripts/cover_tests.py $(UNIT_TESTS)
+TEST_CMD = $(call COVERED_RUN,build/coverage/coverage.xml,$(TEST_RUN))
 TEST_CHANGED_CMD = $(PYTHON) skills/r-project-report/scripts/changed_tests.py
 FORMAT_CMD = $(RUFF) format --check
 FORMAT_FIX_CMD = $(RUFF) format
@@ -19,7 +21,7 @@ LINT_CMD = $(RUFF) check
 # No integration entry. The unit tests cover the scripts.
 INTEGRATION_CMD = true
 COVERAGE_CMD = set -eu; \
-	$(COVERAGE_PYTHON) skills/r-project-report/scripts/cover_tests.py $(UNIT_TESTS); \
+	$(call COVERED_ONCE,build/coverage/coverage.xml,$(TEST_RUN)); \
 	REPORT=build/coverage/coverage.xml $(DIFF_COVER)
 
 # report.mk comes before project.mk, so it owns project-report, as in a
@@ -37,8 +39,10 @@ include skills/r-board-merge-report/merge-report.mk
 OWNER ?= rbe
 # The merge check, the workflow template, and the hooks reach every project,
 # so a change of them waits for the owner. So does a release (apm.yml).
-MERGE_HOLD_FILES = .github/workflows/ apm.yml hooks/ skills/r-github-pipeline/templates/ci.yml skills/r-github-pipeline/gh.mk skills/r-github-pipeline/scripts/ skills/r-project-setup/scripts/pre-push.sh
+MERGE_HOLD_FILES = .github/workflows/ apm.yml hooks/ skills/r-github-pipeline/templates/ci.yml skills/r-github-pipeline/gh.mk skills/r-github-pipeline/ci.mk skills/r-github-pipeline/scripts/ skills/r-project-setup/scripts/agent_permissions.py skills/r-project-setup/scripts/pre-push.sh
 include skills/r-github-pipeline/gh.mk
+# ci-status, ci-log, and ci-scope for the CI of this collection.
+include skills/r-github-pipeline/ci.mk
 
 # READ_VERSION prints the version of apm.yml, from a file or a pipe.
 READ_VERSION = sed -n '/^version:[[:space:]]*\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)[[:space:]]*$$/{s//\1/p;q;}'

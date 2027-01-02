@@ -83,6 +83,17 @@ class WorkflowSync(Project):
         self.assertEqual(self.make("workflow-sync").returncode, 0)
         self.assertEqual(self.read(self.APP), "# My workflow.\n")
 
+    def test_workflow_check_names_the_file_that_differs_and_changes_none(self):
+        """id: R-183"""
+        self.write(self.CI, self.read(str(TEMPLATES / "ci.yml")))
+        self.assertEqual(self.make("workflow-check").returncode, 0)
+        self.write(self.CLIENT, "# My workflow.\n")
+        result = self.make("workflow-check")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(f"{self.CLIENT} differs from its template", result.stderr)
+        self.assertIn(f"{self.CI} is equal to its template", result.stdout)
+        self.assertEqual(self.read(self.CLIENT), "# My workflow.\n")
+
 
 class PipelineReport(Project):
     # The text of toJSON(needs) in a GitHub run.
