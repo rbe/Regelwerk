@@ -92,7 +92,7 @@ skills-bump: ## Move the ref of rbe/Regelwerk in apm.yml to the newest tag and i
 # adds it to permissions.ask or permissions.deny, which win over these entries.
 AGENT_TARGETS ?=
 agent-permissions: ## Let the agent run the registered targets and reading Git commands without a question (.claude/settings.json)
-	@$(PYTHON) $(SKILLS_MK_DIR)scripts/agent_permissions.py '$(if $(filter file,$(origin AGENT_TARGETS)),$(subst ','\'',$(AGENT_TARGETS)))'
+	@$(PYTHON) $(SKILLS_MK_DIR)scripts/agent_permissions.py '$(if $(filter file override,$(origin AGENT_TARGETS)),$(subst ','\'',$(AGENT_TARGETS)))'
 
 apm: ## Run APM in Podman on this machine. Set ARGS.
 	@set -eu; \

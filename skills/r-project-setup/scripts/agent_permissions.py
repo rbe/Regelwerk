@@ -25,7 +25,7 @@ TARGET = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]*")
 # Targets of this collection that a project cannot register.
 REFUSED = set(
     """
-py apm npm go swift install uninstall login gh-login gh-token publish-container
+py apm npm go swift all install uninstall login gh-login gh-token publish-container
 publish-tags release-tag cleanup-container-versions cleanup-actions-artifacts
 skills-install skills-update skills-bump skills-update-ci skills-merge-ci
 agent-permissions workflow-sync
