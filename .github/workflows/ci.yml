@@ -22,16 +22,34 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - run: make editorconfig
-      - run: make format
-      - run: make lint
-      - run: make test
+      # Prints tested=true when the files of this push already passed, or
+      # when a push after a passed run changes only board files. The
+      # steps skip then, and not the job, so release-tag still runs.
+      - name: Read whether these files already passed
+        id: scope
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CI_BEFORE: ${{ github.event.before }}
+          SDLC_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: make ci-scope
+      - if: steps.scope.outputs.tested != 'true'
+        run: make editorconfig
+      - if: steps.scope.outputs.tested != 'true'
+        run: make format
+      - if: steps.scope.outputs.tested != 'true'
+        run: make lint
+      - if: steps.scope.outputs.tested != 'true'
+        run: make test
       # R-205: only the release pull request changes version in apm.yml.
-      - run: make release-check
+      - if: steps.scope.outputs.tested != 'true'
+        run: make release-check
 
   release-tag:
     needs: test

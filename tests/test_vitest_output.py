@@ -9,6 +9,7 @@ from tests import support
 
 ROOT = Path(__file__).resolve().parents[1]
 NODE_MK = ROOT / "skills" / "r-node" / "node.mk"
+PROJECT_MK = ROOT / "skills" / "r-project-setup" / "project.mk"
 
 QUIET = "--reporter=minimal --reporter=junit --outputFile.junit="
 TOTALS = (
@@ -35,7 +36,7 @@ class VitestOutput(unittest.TestCase):
 
     def run_recipe(self, variable, before="", node_exit="0"):
         (self.project / "Makefile").write_text(
-            f"NODE = ./recorder\n{before}include {NODE_MK}\n"
+            f"NODE = ./recorder\n{before}include {PROJECT_MK}\ninclude {NODE_MK}\n"
             "DIFF_COVER = sh -c './recorder diff-cover $$REPORT'\n"
             f"check:\n\t@$({variable})\n",
             encoding="utf-8",
@@ -51,7 +52,8 @@ class VitestOutput(unittest.TestCase):
         result = self.run_recipe("VITEST_TEST")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(
-            self.calls(), [f"npm test -- {QUIET}build/test-results/vitest.xml"]
+            self.calls(),
+            [f"npm test -- --coverage {QUIET}build/test-results/vitest.xml {TOTALS}"],
         )
 
     def test_coverage_passes_the_reporters_of_the_totals_and_the_summary(self):
@@ -79,7 +81,9 @@ class VitestOutput(unittest.TestCase):
         """id: R-2027-01-02-x2y"""
         result = self.run_recipe("VITEST_TEST", "VITEST_REPORT = out/ui.xml\n")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(self.calls(), [f"npm test -- {QUIET}out/ui.xml"])
+        self.assertEqual(
+            self.calls(), [f"npm test -- --coverage {QUIET}out/ui.xml {TOTALS}"]
+        )
 
     def test_the_coverage_arguments_of_a_project_win(self):
         """id: R-2027-01-02-x2y"""

@@ -396,6 +396,140 @@ class MergeCheck(unittest.TestCase):
         self.commit({"src/new.ts": "export const a = 1;\n"})
         self.assert_waits("no coverage report names these new files: src/new.ts")
 
+    def test_the_plan_covers_the_openapi_file_that_the_owner_asked_to_change(self):
+        """id: R-2027-01-02-ryy"""
+        name = "shared/openapi.json"
+        answer = '- api change: {}: "{}", 2027-01-02.'
+        for line, passes in (
+            (answer.format(name, "Add a route that lists the tags"), True),
+            (answer.format(f"`other/openapi.yaml`, `{name}`", "Add it"), True),
+            (answer.format(f"[{name}](../../{name})", "Add it"), True),
+            (answer.format("other/openapi.yaml", "Add a route"), False),
+            (answer.format(name, "<the words of the owner>"), False),
+            (answer.format(name, ""), False),
+        ):
+            with self.subTest(line=line):
+                self.git("checkout", "-q", "-B", "task", "main")
+                self.commit({name: "{}\n"}, plan=f"{PLAN}\n{line}")
+                if passes:
+                    self.assert_passes()
+                else:
+                    self.assert_waits(f"files that wait: {name}")
+
+    def test_the_line_api_change_covers_no_other_held_file(self):
+        """id: R-2027-01-02-ryy"""
+        for name in (".github/workflows/openapi.yml", "contract.proto"):
+            with self.subTest(name=name):
+                self.git("checkout", "-q", "-B", "task", "main")
+                line = f'- api change: {name}: "Add a route", 2027-01-02.'
+                self.commit({name: "a: 1\n"}, plan=f"{PLAN}\n{line}")
+                hold = "MERGE_HOLD_FILES=.github/workflows/ *.proto"
+                self.assert_waits(f"files that wait: {name}", hold)
+
+    def test_a_new_file_with_only_types_needs_no_report(self):
+        """id: R-2027-01-02-ryy"""
+        types = """\
+// A comment; run()
+/** The user's id. */
+/* Another one
+   run() */
+import type { Row } from "./row";
+export type { Row } from "./row";
+
+export interface Tag<T> extends Base {
+  name: string; // the name
+  list(of: T): Array<{ id: number }>;
+}
+
+type Kind = "a;" | 'b' | `c`;
+export type Long =
+  Partial<Tag<string>>
+  | { a: () => void };
+type Union =
+  | "x"
+  | "y";
+declare type Map2 = Record<
+  string,
+  number
+>;
+"""
+        self.commit({"src/types.ts": types, "src/env.d.ts": "declare const A: 1;\n"})
+        self.assert_passes()
+
+    def test_a_new_file_with_one_line_that_runs_waits(self):
+        """id: R-2027-01-02-ryy"""
+        for text in (
+            "export type A = 1;\nexport const a = 1;\n",
+            "type A = 1; run()\n",
+            "interface A {\n  a: 1;\n}\n  run();\n",
+            "interface A {\n  a: 1;\n} run();\n",
+            "type A = {\n  a: 1;\n}; run();\n",
+            "typeCheck();\n",
+            "type(1);\n",
+            "/* a */ run();\n",
+            "/* a\n*/ run();\n",
+            "export enum A { B }\n",
+            "import { a } from 'b';\n",
+            "type A = 1\n  run()\n",
+            "/** The user's id. */ export type A = 'a';\nrun();\n",
+            "type A = 'b' /* Bob's */ | 'c'\nrun();\n/* end */\n",
+            "type A = 1;\n/* open\nrun();\n",
+            "type A = `a\n`; run();\n",
+        ):
+            with self.subTest(text=text):
+                self.git("checkout", "-q", "-B", "task", "main")
+                self.commit({"src/new.ts": text})
+                self.assert_waits("names these new files: src/new.ts")
+
+    def test_a_new_shell_script_needs_a_test_that_names_it(self):
+        """id: R-2027-01-02-ryy"""
+        for test, passes in (
+            ('def test_run():\n    run("scripts/job.sh")\n', True),
+            ("# scripts/job.sh\ndef test_run():\n    pass\n", False),
+            ('def test_run():\n    run("scripts/pre-job.sh")\n', False),
+            ('def test_run():\n    run("scripts/job.sh.txt")\n', False),
+        ):
+            with self.subTest(test=test):
+                self.git("checkout", "-q", "-B", "task", "main")
+                self.commit({"scripts/job.sh": "echo 1\n", "tests/test_job.py": test})
+                if passes:
+                    self.assert_passes()
+                    (self.project / "build/coverage/kcov").mkdir()
+                self.assert_waits("names these new files: scripts/job.sh")
+                shutil.rmtree(self.project / "build")
+
+    def test_a_path_without_a_report_passes_and_its_setting_waits(self):
+        """id: R-2027-01-02-ryy"""
+        self.commit({"tools/new.ts": "run();\n", "src/b.ts": "run();\n"})
+        setting = "MERGE_UNMEASURED_FILES=tools/"
+        self.assert_waits("names these new files: src/b.ts", setting)
+        self.assert_passes(f"{setting} src/*.ts")
+        self.git("checkout", "-q", "-B", "task", "main")
+        include = "include .claude/skills/r-github-pipeline/sdlc.mk\n"
+        self.commit({"Makefile": f"MERGE_UNMEASURED_FILES = src/\n{include}"})
+        self.assert_waits("alters a setting of merge-check")
+
+    def test_a_new_target_that_the_agent_may_run_waits(self):
+        """id: R-2027-01-02-zuj"""
+        include = "include .claude/skills/r-github-pipeline/sdlc.mk\n"
+        self.commit({"Makefile": f"AGENT_TARGETS = demo-data\n{include}"})
+        self.assert_waits("alters a setting of merge-check")
+
+    def test_a_change_of_the_one_test_run_waits(self):
+        """id: R-2026-12-28-26e"""
+        include = "include .claude/skills/r-github-pipeline/sdlc.mk\n"
+        for name in (
+            "VITEST_RUN",
+            "NODE_TEST_RUN",
+            "TEST_RUN",
+            "MY_TEST_RUN",
+            "COVERED_ONCE",
+        ):
+            with self.subTest(name=name):
+                self.git("checkout", "-q", "-B", "task", "main")
+                self.commit({"Makefile": f"{name} = true\n{include}"})
+                self.assert_waits("alters the command of a gate")
+
     def test_too_few_covered_lines_of_all_reports_wait(self):
         """id: R-2026-12-28-26e"""
         second = "- **Total**: 10 lines\n- **Missing**: 3 lines\n"
