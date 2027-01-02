@@ -25,7 +25,7 @@ The general rules in `CLAUDE.md` apply.
 6. Give each test its `id:` line. The test rules of `r-record` state which id the line names and the form of the line in each language.
    If a test has no ADR and no requirement row to name, ask `r-record` where the choice goes, and name the new id.
 7. Compare the change with the general rules on tests, fixtures, methods, and names. Stop when the change breaks one.
-8. Run `make coverage`, which writes the coverage map, then `make test-changed`, which selects the tests from that map. Run both again after a later edit of a source or test file.
+8. Run `make coverage`, which writes the coverage map, then `make test-changed`, which selects the tests from that map. Run `make coverage` again after a later edit of a source or test file. A green `test-changed` does not replace `make test`.
    Stop when the map or `build/coverage/diff.md` is missing, or when `make test-changed` fails.
    If the change has only test files or documents, the report has no line. Write that in the Develop section.
 9. If the change alters what a user sees, types, or configures, update `README.md` or the manual that describes it in the same change. Describe the system as it is now, not what changed.
@@ -60,7 +60,7 @@ The general rules in `CLAUDE.md` apply.
   That covers `.claude/skills/`, the included makefiles, the parts of `ci.yml` from the template, the targets of `make help`, and `apm.lock.yaml`.
   The collection tests these files itself. A project copy of such a test fails on each upgrade.
 - A test does not mock the step whose failure it tests. A mock of that step hides the fault, and the suite stays green. Stub the edge of the system, such as the network or the disk, and run the step itself.
-- A dependency on another repository names a tag, or a commit on its default branch. `references/other-repositories.md` has the exception.
+- A dependency on another repository names a tag, or a commit on the default branch of that repository. `references/other-repositories.md` has the exception.
 </rules>
 
 <references>

@@ -950,8 +950,11 @@ class ReviewRulesTest(unittest.TestCase):
         """id: R-169"""
         develop = self.skill("r-develop")
         self.assertIn("names a tag, or a commit on the default branch", develop)
-        self.assertIn("`Temporary (until <owner/repo>#NNN)`", develop)
-        self.assertIn("opens the pull request as a draft", develop)
+        self.assertIn("`references/other-repositories.md` has the exception", develop)
+        path = ROOT / "skills/r-develop/references/other-repositories.md"
+        exception = path.read_text(encoding="utf-8")
+        self.assertIn("`Temporary (until <owner/repo>#NNN)`", exception)
+        self.assertIn("opens the pull request as a draft", exception)
         self.assertIn("make it a draft", self.skill("r-review"))
         self.assertIn("GitHub does not merge a draft", self.merge_order())
 
@@ -2718,9 +2721,10 @@ class MakeAndPodmanInterfaceTest(unittest.TestCase):
             self.PIPELINE / "references" / "workflow.md",
             self.PIPELINE / "references" / "contract.md",
             self.PIPELINE / "templates" / "pipeline-rules.md",
-            ROOT / "skills" / "r-release" / "SKILL.md",
         ):
             self.assertIn("AUTO_PUBLISH", path.read_text(encoding="utf-8"), path.name)
+        release = (ROOT / "skills" / "r-release" / "SKILL.md").read_text("utf-8")
+        self.assertIn("`r-github-pipeline` says who starts the publish", release)
         setup = ROOT / "skills" / "r-project-setup" / "templates" / "CLAUDE.md"
         self.assertNotIn(
             "with the merge into the default branch", setup.read_text(encoding="utf-8")

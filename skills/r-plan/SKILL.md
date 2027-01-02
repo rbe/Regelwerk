@@ -24,7 +24,7 @@ The general rules in `CLAUDE.md` apply.
    - Values: a value at a limit, two equal values, the order, and rounding.
    - Actions: the same action twice, a stop in the middle, and two actions at the same time.
 
-   Recommend an answer with each question. Do not ask when only one answer makes sense: that is a decision without the owner, as `r-record` says.
+   For a case that the code and the board do not answer, ask the owner and recommend an answer. Do not ask when only one answer makes sense: that is a decision without the owner, as `r-record` says.
    Ask `r-record` for a roadmap row for each question that the owner has not answered.
    If a proposal has no answers, do steps 2 to 4 for it in full now. The proposal keeps its text.
 4. Name the boundary and the pattern for this slice in one sentence: who owns state, and what may call what.
