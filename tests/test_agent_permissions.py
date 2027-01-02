@@ -45,6 +45,8 @@ class AgentPermissions(unittest.TestCase):
             self.assertEqual(allow[:2], ["Bash(ls:*)", "Bash(make:*)"])
             self.assertEqual(len(allow), len(set(allow)))
             self.assertIn("Bash(git status:*)", allow)
+            for command in ("diff", "log", "show"):
+                self.assertNotIn(f"Bash(git {command}:*)", allow)
         self.assertIn("has every entry", result.stdout)
 
     def test_workflow_sync_adds_the_entries(self):

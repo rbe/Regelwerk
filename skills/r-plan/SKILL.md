@@ -43,7 +43,7 @@ The general rules in `CLAUDE.md` apply.
 8. If the slice needs a language and no `language` row of `docs/skill-index.toon` matches the files, stop. The index lists only installed skills.
 9. If the owner asked for the change, or chooses to implement now: create the branch of the slice with `git checkout -b <slug>` and ask `r-record` for a history file.
    A fix after the owner's test stays on the branch of its pull request. If the task already has an open history file, change its Plan section and create no second file.
-   Ask `r-record` to write the Plan section. It starts with the sentence of the slice and its out-of-scope line, which `r-review` reads as the scope. It also holds the questions and answers, the lines of step 2, and the lines `- size: <normal or large>, because <reason>.`, `- boundary: <the sentence of step 4>.`, and `- rules: <the ids of step 1>.`
+   Ask `r-record` to write the Plan section. It starts with the sentence of the slice and its out-of-scope line, which `r-review` reads as the scope. It also holds the questions and answers, the lines of step 2, and the lines `- size: <normal or large>, because <reason>.`, `- boundary: <the sentence of step 4>.`, and `- rules: <the ids of step 1, and each ADR or row that the slice adds or changes>.`
    Each answer that a test must prove becomes a requirement row, or an ADR as step 6 says. `r-develop` names those ids in the tests.
 10. If the change is large, give the agent `r-reviewer` the path of the history file, and say that it reads a plan. Do this once, before the first edit.
     If the change became large later, do it before the next edit, and name the commits that exist.

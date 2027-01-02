@@ -25,7 +25,7 @@ gate_files='*.editorconfig *.editorconfig-checker.json *.ecrc *eslint.config.* *
 gate_scripts='"(pre|post)?(lint|format|test|coverage|typecheck)[^"]*"[[:space:]]*:'
 gate_sections='^[[]+tool[.](ruff|coverage|pytest|mypy|pyright|black|isort)'
 settings='MERGE_(HOLD_FILES|COVERAGE_MIN|UNMEASURED_FILES|WITHOUT_CI)|BOARD_FILES'
-gate_settings='(^|[^A-Z_])((FORMAT|LINT|TEST|INTEGRATION|COVERAGE|POD_TEST)_CMD|VITEST_(RUN|TEST|COVERAGE)|(NODE|PYTHON)_(TEST|TEST_RUN|COVERAGE)|NODE_TYPECHECK|SWIFT_PATHS|CONTAINER_GATES)([^A-Z_]|$)'
+gate_settings='(^|[^A-Z_])((FORMAT|LINT|TEST|INTEGRATION|COVERAGE|POD_TEST)_CMD|([A-Z0-9_]+_)?TEST_RUN|COVERED_[A-Z]+|VITEST_(RUN|TEST|COVERAGE)|(NODE|PYTHON)_(TEST|COVERAGE)|NODE_TYPECHECK|SWIFT_PATHS|CONTAINER_GATES)([^A-Z_]|$)'
 test_lists='^[[:space:]]*((override|export)[[:space:]]+)?[A-Z0-9_]+_TESTS[[:space:]]*[:?+]*='
 source_path='\.(py|[cm]?[jt]sx?|java|groovy|go|swift|sh|bash)$'
 test_path='(^|/)(tests?|__tests__)/|(^|/)test_[^/]*\.py$|_test\.(go|py)$|\.(test|spec)\.[cm]?[jt]sx?$|\.bats$|(Tests?|Spec)\.(java|groovy)$|(^|/)[A-Za-z0-9_-]*Tests/.*\.swift$'
@@ -244,18 +244,17 @@ only_types() {
   printf '%s\n' "$text" | awk '
     function code() { failed = 1; exit }
     {
-      gsub(/"([^"\\]|\\.)*"|\047([^\047\\]|\\.)*\047|`[^`]*`/, "S")
-      if (/`/) code()
-      line = ""
-      while (length($0)) {
-        if (comment) {
-          if (!(end = index($0, "*/"))) break
-          comment = 0; $0 = substr($0, end + 2); continue
-        }
-        if (substr($0, 1, 2) == "//") break
-        if (substr($0, 1, 2) == "/*") { comment = 1; $0 = substr($0, 3); continue }
-        line = line substr($0, 1, 1); $0 = substr($0, 2)
+      line = ""; quote = ""
+      for (i = 1; i <= length($0); i++) {
+        c = substr($0, i, 1); two = substr($0, i, 2)
+        if (comment) { if (two == "*/") { comment = 0; i++ }; continue }
+        if (quote != "") { if (c == "\\") i++; else if (c == quote) quote = ""; continue }
+        if (two == "//") break
+        if (two == "/*") { comment = 1; i++; continue }
+        if (index("\"\047`", c)) { quote = c; c = "S" }
+        line = line c
       }
+      if (quote != "") code()
       gsub(/=>/, "S", line); sub(/^[ \t]+/, "", line); sub(/[ \t]+$/, "", line)
       if (line == "") next
       if (depth == 0 && line !~ /^[|&]/ && !open_end) {
@@ -270,7 +269,7 @@ only_types() {
       }
       open_end = (line ~ /[=|&]$/)
     }
-    END { exit failed || depth != 0 }'
+    END { exit failed || comment || depth != 0 }'
 }
 
 # Says whether a new line of a test file names a shell script. Only a project
@@ -282,7 +281,8 @@ tested_script() {
   esac
   if [ -d build/coverage/kcov ]; then return 1; fi
   lines=$(test_lines + | without '^[[:space:]]*(#|//)')
-  printf '%s\n' "$lines" | grep -qF "${1##*/}"
+  name=$(printf '%s\n' "${1##*/}" | sed 's/[][\.*^$+?(){}|]/\\&/g')
+  printf '%s\n' "$lines" | grep -qE "(^|[^A-Za-z0-9_.-])$name([^A-Za-z0-9_.-]|$)"
 }
 
 # Keeps the new source files of stdin that a coverage report should name.

@@ -17,7 +17,7 @@
 - `node --test` and Jest: the coverage map is exact.
 - A runner that shares one process between test files: `make test-changed` selects more tests, never fewer.
 - Vitest: the workers of Vitest write no V8 coverage. Do these 3 things:
-  1. Set `TEST_CMD = $(VITEST_TEST)` and `COVERAGE_CMD = $(VITEST_COVERAGE)`. They write no coverage map. Both use `VITEST_RUN`, so the gates run the tests once.
+  1. Set `TEST_CMD = $(VITEST_TEST)` and `COVERAGE_CMD = $(VITEST_COVERAGE)`. They write no coverage map. Both use `VITEST_RUN`, so the gates run the tests once. `make test` therefore needs the coverage package of Vitest, such as `@vitest/coverage-v8`, and a coverage threshold of the project also fails `make test`.
   2. Leave `TEST_CHANGED_CMD` and `TEST_CHANGED_RUNNER` unset. `node.mk` then gives the default `vitest related --run` with the files of `build/coverage/changed.txt` that still exist, and prints a note when there is none. Vitest selects the tests from its module graph. The default works when the project includes `node.mk` after `sdlc.mk`.
   3. Ask `r-record` where that choice goes, as a requirement row or an ADR.
 

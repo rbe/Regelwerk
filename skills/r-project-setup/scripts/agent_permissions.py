@@ -4,7 +4,8 @@
 Adds the missing entries of ALLOWED to permissions.allow in
 .claude/settings.json. It keeps every other setting, and it removes nothing.
 An entry of the project in permissions.deny or permissions.ask wins over
-these entries.
+these entries. git diff, git log, and git show have no entry, because their
+option --output writes a file.
 """
 
 import json
@@ -15,9 +16,6 @@ SETTINGS = Path(".claude/settings.json")
 ALLOWED = [
     "Bash(make:*)",
     "Bash(git status:*)",
-    "Bash(git diff:*)",
-    "Bash(git log:*)",
-    "Bash(git show:*)",
     "Bash(git blame:*)",
     "Bash(git ls-files:*)",
     "Bash(git rev-parse:*)",

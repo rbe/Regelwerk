@@ -65,6 +65,7 @@ class CoveredTests(unittest.TestCase):
             lambda: self.write("new.txt", "new\n"),
             lambda: self.write("tests.sh", "exit 0 # changed\n"),
             lambda: (self.root / REPORT).unlink(),
+            lambda: self.write(REPORT, "the report of another run\n"),
         )
         for number, change in enumerate(changes, 1):
             self.passes("test")
@@ -73,7 +74,7 @@ class CoveredTests(unittest.TestCase):
             self.assertEqual(self.runs(), 2 * number)
         self.passes("test", "ARGS=one_file")
         self.passes("coverage")
-        self.assertEqual(self.runs(), 8)
+        self.assertEqual(self.runs(), 10)
 
     def test_test_always_runs_the_tests(self):
         """id: R-2027-01-02-4n4"""
@@ -89,6 +90,23 @@ class CoveredTests(unittest.TestCase):
         self.assertNotEqual(self.make("coverage").returncode, 0)
         self.assertFalse((self.root / f"{REPORT}.run").exists())
         self.assertEqual(self.runs(), 3)
+
+    def test_a_failure_counts_when_another_command_follows(self):
+        """id: R-2027-01-02-4n4"""
+        recipe = f"$(call COVERED_RUN,{REPORT},$(TEST_RUN)) && echo next"
+        self.write("Makefile", MAKEFILE + f"_contract-chain:\n\t@{recipe}\n")
+        self.write("tests.sh", "exit 3\n")
+        result = self.make("chain")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn("next", result.stdout)
+        self.assertFalse((self.root / f"{REPORT}.run").exists())
+
+    def test_a_run_that_writes_no_report_leaves_no_proof(self):
+        """id: R-2027-01-02-4n4"""
+        self.passes("test")
+        self.passes("test", "TEST_RUN=true")
+        self.assertFalse((self.root / REPORT).exists())
+        self.assertFalse((self.root / f"{REPORT}.run").exists())
 
     def test_a_python_run_without_a_test_fails(self):
         """id: R-2027-01-02-4n4"""

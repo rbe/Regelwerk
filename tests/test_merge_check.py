@@ -430,6 +430,7 @@ class MergeCheck(unittest.TestCase):
         """id: R-2027-01-02-ryy"""
         types = """\
 // A comment; run()
+/** The user's id. */
 /* Another one
    run() */
 import type { Row } from "./row";
@@ -470,6 +471,10 @@ declare type Map2 = Record<
             "export enum A { B }\n",
             "import { a } from 'b';\n",
             "type A = 1\n  run()\n",
+            "/** The user's id. */ export type A = 'a';\nrun();\n",
+            "type A = 'b' /* Bob's */ | 'c'\nrun();\n/* end */\n",
+            "type A = 1;\n/* open\nrun();\n",
+            "type A = `a\n`; run();\n",
         ):
             with self.subTest(text=text):
                 self.git("checkout", "-q", "-B", "task", "main")
@@ -481,6 +486,8 @@ declare type Map2 = Record<
         for test, passes in (
             ('def test_run():\n    run("scripts/job.sh")\n', True),
             ("# scripts/job.sh\ndef test_run():\n    pass\n", False),
+            ('def test_run():\n    run("scripts/pre-job.sh")\n', False),
+            ('def test_run():\n    run("scripts/job.sh.txt")\n', False),
         ):
             with self.subTest(test=test):
                 self.git("checkout", "-q", "-B", "task", "main")
@@ -505,7 +512,13 @@ declare type Map2 = Record<
     def test_a_change_of_the_one_test_run_waits(self):
         """id: R-2026-12-28-26e"""
         include = "include .claude/skills/r-github-pipeline/sdlc.mk\n"
-        for name in ("VITEST_RUN", "NODE_TEST_RUN", "PYTHON_TEST_RUN"):
+        for name in (
+            "VITEST_RUN",
+            "NODE_TEST_RUN",
+            "TEST_RUN",
+            "MY_TEST_RUN",
+            "COVERED_ONCE",
+        ):
             with self.subTest(name=name):
                 self.git("checkout", "-q", "-B", "task", "main")
                 self.commit({"Makefile": f"{name} = true\n{include}"})

@@ -29,7 +29,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      # Prints tested=true when the files of this push already passed. The
+      # Prints tested=true when the files of this push already passed, or
+      # when a push after a passed run changes only board files. The
       # steps skip then, and not the job, so release-tag still runs.
       - name: Read whether these files already passed
         id: scope
