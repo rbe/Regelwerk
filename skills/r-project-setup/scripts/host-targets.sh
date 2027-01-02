@@ -4,9 +4,9 @@
 #   host-targets.sh "NAMES" MAKEFILE...
 #
 # NAMES are the targets that run a tool on the host. The help text of each
-# one starts with "Host: ", and no job of a workflow (.yml, .yaml) runs one.
-# One pair is allowed: apple-app.yml runs app-build on a macOS runner, because
-# no container holds Xcode.
+# one starts with "Host: ". A job of a workflow (.yml, .yaml) runs one only on
+# a runner that has the environment of the tool. Today that is one pair:
+# apple-app.yml runs app-build on a macOS runner, which has Xcode.
 # Each failure is one line on standard error.
 set -eu
 
@@ -38,7 +38,7 @@ awk -v names="$names" '
       else if (word[i] == ";") running = 0
       else if (running && word[i] !~ /^-/ && word[i] !~ /=/ && (word[i] in named) \
         && !(word[i] == "app-build" && FILENAME == ".github/workflows/apple-app.yml"))
-        ran[++runs] = FILENAME " runs make " word[i] ", but HOST_TARGETS names " word[i] ", so no CI job may run it."
+        ran[++runs] = FILENAME " runs make " word[i] ", but HOST_TARGETS names " word[i] ", so this workflow may not run it."
     }
     next
   }

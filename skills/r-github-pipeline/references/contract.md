@@ -10,7 +10,7 @@ Allowed, when the project differs in fact:
 - A library that never dispatches `publish-container`. The job stays in the workflow and is skipped.
 - Extra laptop targets, such as `dev` and `verify`, that no job calls.
 - `.github/workflows/publish-client.yml`, from `templates/publish-client.yml`, when the project has `client/package.json`. Its `run:` steps and its tag trigger `client-v*` are no failure.
-- `.github/workflows/apple-app.yml`, from `templates/apple-app.yml` of `r-swift`, when the project has an Xcode project. Its job runs on macOS and runs only the host target that the template names.
+- `.github/workflows/apple-app.yml`, from `templates/apple-app.yml` of `r-swift`, when the project has an Xcode project. Its job runs on macOS and runs only the host target `app-build`.
 
 Not allowed: logic in the YAML, and a divergence from a rule under the top-level `<rules>` of `SKILL.md`.
 

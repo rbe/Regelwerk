@@ -1,8 +1,8 @@
 # Builds the app of a Swift project with Xcode on a macOS runner. Every
 # gate stays in ci.yml and runs in a Linux container. This file is the same
 # in every project: .github/workflows/apple-app.yml is a copy of it, and
-# make workflow-sync writes the copy. It is the one workflow that runs a
-# host target, and app-build is the one target that it runs. The build
+# make workflow-sync writes the copy. Apple tools need macOS, so the job
+# runs the host target app-build on a macOS runner. The build
 # signs nothing, so the job has no secret. It runs only when a file of the
 # app or of the package changes, because GitHub counts a macOS minute of a
 # private repository many times over.
