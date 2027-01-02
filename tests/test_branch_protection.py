@@ -15,9 +15,10 @@ case "$*" in
     *"repos/o/broken"*|*"users/ghost"*) echo "fake gh: HTTP 404" >&2; exit 1 ;;
     *"-X POST"*"/rulesets"*|*"-X PUT"*"/rulesets/77"*)
         cp build/branch-protection.json "$GH_LOG.json"; echo always ;;
-    *"/rulesets/77 "*) echo "ruleset disabled, rules deletion, 0 members" ;;
+    *"/rulesets/77 "*) echo "ruleset disabled, rules deletion, approvals 3, member ids 5" ;;
     *"repos/o/ruled/rulesets?"*) echo 77 ;;
     *"/rulesets?"*) ;;
+    *"users/org --jq"*) ;;
     *"users/o --jq"*) echo 11 ;;
     *"users/second --jq"*) echo 22 ;;
     *"repos/org/team --jq"*) echo "org/team Organization main" ;;
@@ -151,12 +152,20 @@ class BranchProtection(support.CollectionRepository):
         self.assertEqual(len(listing), 1)
         self.assertIn("includes_parents=false", listing[0])
         self.assertIn('select(.name == "default-branch-protection")', listing[0])
+        shown = [c for c in calls if c.startswith("api repos/o/ruled/rulesets/77")]
+        self.assertIn("required_approving_review_count", shown[0])
+        self.assertIn("actor_id", shown[0])
 
     def test_a_ruleset_without_a_member_is_never_written(self):
         """id: R-2027-01-02-r38"""
         result = self.protect("PROTECT_REPOS=org/team", APPLY="1")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("Set PROTECT_MEMBERS", result.stderr)
+        result = self.protect(
+            "PROTECT_REPOS=org/team", "PROTECT_MEMBERS=org", APPLY="1"
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("org is no user", result.stderr)
         self.assertEqual(self.writes(), [])
 
     def test_blank_members_mean_the_owner(self):

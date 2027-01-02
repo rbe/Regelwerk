@@ -56,7 +56,8 @@ endef
 define PROTECT_ACTORS
 actors=""; ids=""; \
 for login in $$members; do \
-  user_id=$$($(GH) api "users/$$login" --jq .id) || return 1; \
+  user_id=$$($(GH) api "users/$$login" --jq 'select(.type == "User") | .id') || return 1; \
+  if [ -z "$$user_id" ]; then echo "branch-protection: $$login is no user. Name logins of people in PROTECT_MEMBERS." >&2; return 1; fi; \
   ids="$$ids $$user_id"; \
   actors="$$actors$${actors:+,}{\"actor_id\":$$user_id,\"actor_type\":\"User\",\"bypass_mode\":\"always\"}"; \
 done; \

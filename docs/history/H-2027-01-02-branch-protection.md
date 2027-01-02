@@ -34,4 +34,21 @@ A Make target sets one GitHub ruleset on the default branch of each named reposi
 
 ## Review
 
-Not invoked yet.
+`r-reviewer` read the branch twice, and `r-security-check` read it once. Each finding below is fixed.
+
+- security: no secret in the diff, and the token reaches the container by its name only. Fixed: blank members would have locked everybody out, and a quote or a `*` in a variable reached the shell.
+- privacy: GitHub logins and ids in `build/` only.
+- ux-ui-design: no screen.
+- api-design: one target and three variables with the prefix `PROTECT_`. No HTTP route.
+- observability: each repository shows its present and its planned state, and each failure has a message.
+- performance: three to five calls for each repository.
+- Fixed from `r-reviewer`: the help group of the target, `protect.mk` in `MERGE_HOLD_FILES`, the text on approvals and on `SKILLS_TOKEN`, organizations, a name without an owner, and missing tests. The last fix refuses an organization in `PROTECT_MEMBERS`; this session checked it itself.
+- Gates: editorconfig, format, lint, test, integration, and coverage passed. No test was skipped. The coverage report has no line, because it measures Python and the code is a makefile.
+- Not run: a write to GitHub. The cloud session may not change settings of a repository. The dry run read two real repositories, with the id of the login given by a stand-in. GNU Make 3.81 was not run.
+- Left alone: `APPLY` also counts when it comes from the environment, like `DRY_RUN`.
+- plan: proven: only named members push and merge, `test_apply_lets_only_the_owner_push_and_asks_others_for_an_approval`.
+- plan: proven: several repositories in one run, and one that fails does not stop the others, `test_a_failed_repository_fails_after_every_repository_was_tried`.
+- plan: proven: nothing is written without `APPLY=1`, `test_without_apply_it_shows_the_plan_and_writes_nothing`.
+- plan: proven: the ruleset follows the default branch and a second run updates it, `test_a_second_apply_updates_the_same_ruleset`.
+- plan: proven: future repositories, step 11 of `skills/r-onboard/SKILL.md` and `README.md` name the target.
+- regression: none, this change fixes no fault.
