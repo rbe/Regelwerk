@@ -14,7 +14,7 @@ proposals: []
 A Make target sets one GitHub ruleset on the default branch of each named repository, so that only the named members push and merge. Out of scope: the rename of `master` branches, required CI checks, a separate GitHub account for the agent, and the run against the real repositories, which the owner does.
 
 - The owner asked on 2 January 2027: only certain members may merge and push to main, pull requests need an approval of certain members, for all current and future repositories, if desired, with `gh` in the Makefile or a script.
-- Open question to the owner: whether an agent that uses the account of the owner still merges by itself. The slice keeps today's rule of [R-2026-12-28-26e](../requirements/release.md#r-2026-12-28-26e), so no rule in force changes.
+- Question: how does an agent that uses the account of the owner merge? The owner chose on 2 January 2027 "Claude merges as today". So no rule in force changes. Declined: a separate GitHub account for the agent, because every pull request and every automatic update would then wait for the owner.
 - security: no listener. The token comes from the environment and is in no file and no argument. The target writes only with `APPLY=1`. Repository names and logins come from the command line of the owner.
 - privacy: GitHub logins and ids only, in a file under `build/`.
 - ux-ui-design: no screen.

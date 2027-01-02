@@ -73,9 +73,7 @@ class BranchProtection(support.CollectionRepository):
         self.assertEqual(self.writes(), ["-X POST repos/o/one/rulesets"])
         body = self.body()
         self.assertEqual(body["enforcement"], "active")
-        self.assertEqual(
-            body["conditions"]["ref_name"]["include"], ["~DEFAULT_BRANCH"]
-        )
+        self.assertEqual(body["conditions"]["ref_name"]["include"], ["~DEFAULT_BRANCH"])
         self.assertEqual(
             body["bypass_actors"],
             [{"actor_id": 11, "actor_type": "User", "bypass_mode": "always"}],
