@@ -138,8 +138,9 @@ NODE_COVERAGE ?= set -eu; \
 # VITEST_ARGS writes every test with its time and its console output to
 # VITEST_REPORT, a path from the root of the Vitest settings, which is the
 # folder of NODE_WORKDIR by default. Vitest before 4.1.5 does not know the
-# reporter minimal. A project with its own Vitest command adds $(VITEST_ARGS) to it, and $(VITEST_COVERAGE_ARGS)
-# to a run with coverage. The coverage arguments write lcov.info and
+# reporter minimal. A project with its own Vitest command adds
+# $(VITEST_ARGS) to it, and $(VITEST_COVERAGE_ARGS) to a run with coverage.
+# The coverage arguments write lcov.info and
 # coverage-summary.json, one line for each source file, and print the
 # totals. The Vitest settings of the project put both into build/coverage.
 # Vitest writes no coverage map, because test-changed asks Vitest.

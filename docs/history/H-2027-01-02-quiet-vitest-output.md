@@ -44,7 +44,7 @@ The Vitest commands of `r-node` print only failed tests and the totals, and they
 - performance: the trial gives the numbers, and no hot path changes.
 - Findings of the reviewer, all corrected: the upload path of the coverage below the root, the base folder of `VITEST_REPORT`, the minimum version and the chained `npm test`, two test names, the fact on the agent reporter, and the overwritten report of `test-changed`.
 - The second read found two gaps in the corrected text, on a coverage folder below the root and on `VITEST_COVERAGE` with chained runs. Both are corrected.
-- gates: editorconfig, format, lint, test, integration, and coverage passed. Skipped tests: see the line below.
+- gates: editorconfig, format, lint, test, integration, and coverage passed. `test` skipped 0 tests. `integration` says unknown, because this repository has no integration entry.
 - plan: proven: the recipes pass the quiet reporter and the report file, tests/test_vitest_output.py.
 - plan: proven: only failed tests and totals are printed, and the report holds every test, the trial in the Develop section.
 - plan: proven: the coverage of each file goes to `coverage-summary.json`, the trial in the Develop section.
