@@ -74,7 +74,7 @@ Questions that the code answered:
 - performance: no timing of this repository is claimed. The numbers in the plan count runs and name their projects.
 - `r-reviewer` read the diff and found 11 points. All are fixed. A second read of the fixes found them removed and named 4 small text points, which are fixed too.
 - Methods, names, and pattern: each macro and function does one thing, and the boundary of the plan holds.
-- Gates: see the result in the pull request. No test was skipped.
+- Gates: `make gates` passed all six gates in Podman. No test was skipped. `make test` took 119 seconds, and `make coverage` used that run again and took 22 seconds. `integration` has no test here.
 - plan: proven: P20, one list of rules, `test_each_stage_uses_the_line_rules_of_the_plan`.
 - plan: proven: P21, no second test of a merged branch, `test_tested_merge.py` and `CiScopeRecipeTest`.
 - plan: proven: P22, one merge-check and one push, text in `skills/r-review/SKILL.md` and `skills/r-release/SKILL.md`.
