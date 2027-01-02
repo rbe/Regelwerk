@@ -107,6 +107,24 @@ class HostTargets(unittest.TestCase):
             ".github/workflows/night.yaml runs make model", self.failures(result)[0]
         )
 
+    def test_only_app_build_in_apple_app_yml_runs_in_ci(self):
+        """id: R-2027-01-01-b6e"""
+        targets = MODEL + "app-build: ## Host: Build the app\n\t@:\n"
+        folder = self.root / ".github" / "workflows"
+        folder.mkdir(parents=True)
+        allowed = folder / "apple-app.yml"
+        settings = "HOST_TARGETS = model app-build"
+        allowed.write_text("- run: make app-build\n", encoding="utf-8")
+        result = self.lint(settings, targets)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        for name, target in (("apple-app.yml", "model"), ("ci.yml", "app-build")):
+            with self.subTest(name=name):
+                allowed.unlink(missing_ok=True)
+                (folder / name).write_text(f"- run: make {target}\n", encoding="utf-8")
+                result = self.lint(settings, targets)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(f"{name} runs make {target}", self.failures(result)[0])
+
 
 if __name__ == "__main__":
     unittest.main()

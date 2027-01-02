@@ -1,4 +1,4 @@
-skill_index[11]{name,kind,order,files,names,stages}:
+skill_index[12]{name,kind,order,files,names,stages}:
   r-security,check,10,,,r-plan;r-review
   r-privacy,check,20,,,r-plan;r-review
   r-ux-ui-design,check,30,,,r-plan;r-review
@@ -10,3 +10,4 @@ skill_index[11]{name,kind,order,files,names,stages}:
   r-node,language,,js;jsx;ts;tsx;mjs;cjs,,r-develop
   r-python,language,,py,,r-develop
   r-shell,language,,sh;bash;bats,Makefile,r-develop
+  r-swift,language,,swift,Package.swift;Package.resolved,r-develop
