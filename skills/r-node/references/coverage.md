@@ -28,12 +28,12 @@
 - `build/test-results/vitest.xml`: every test of the last run with its time and its console output, also of a passed test. `make test-changed` writes the same file. `VITEST_REPORT` changes the path, which starts at the `root` of the Vitest settings.
 - `build/coverage/coverage-summary.json`: one line with the coverage for each source file.
 
-Search these files with `grep`. Do not print them in a target. CI uploads each `build/test-results`, but only the `build/coverage` of the repository root. A project with `NODE_WORKDIR` below the root therefore sets `coverage.reportsDirectory` to that folder, such as `../build/coverage/ui`.
+Search these files with `grep`. Do not print them in a target. CI uploads each `build/test-results`, but only the `build/coverage` of the repository root. A project with `NODE_WORKDIR` below the root therefore sets `coverage.reportsDirectory` to that folder, such as `../build/coverage/ui`. It does not use `VITEST_COVERAGE`. Its `COVERAGE_CMD` runs Vitest with both argument variables and then `$(DIFF_COVER_ALL)`, with `COVERAGE_REPORTS = build/coverage/ui/lcov.info@ui`.
 
 A project with its own Vitest command adds `$(VITEST_ARGS)` to it. A run with coverage also gets `$(VITEST_COVERAGE_ARGS)`. These arguments replace the lists `reporters` and `coverage.reporter` of the Vitest settings.
 
 - The reporter `minimal` needs Vitest 4.1.5 or newer.
-- `npm test -- <arguments>` gives the arguments only to the last command of a chain with `&&`. A project with more than one Vitest run does not use `VITEST_TEST`. It gives each run `--reporter=minimal --reporter=junit` and its own `--outputFile.junit`.
+- `npm test -- <arguments>` gives the arguments only to the last command of a chain with `&&`. A project with more than one Vitest run uses neither `VITEST_TEST` nor `VITEST_COVERAGE`. It gives each run `--reporter=minimal --reporter=junit` and its own `--outputFile.junit`.
 
 ## Vitest facts
 
