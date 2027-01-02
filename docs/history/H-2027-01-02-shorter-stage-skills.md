@@ -28,4 +28,10 @@ The four stage skills state each rule once, and a text for a rare case stands in
 
 ## Review
 
-Not invoked yet.
+- security, privacy, ux-ui-design, api-design, observability, performance: do not apply, because only the text of skills and two tests change.
+- Findings of the reviewer, all corrected: one lost sentence on `make test`, one lost pointer to close mode, three sentences with a changed meaning, one imprecise pointer, one unclear word, and two tests that read the old place.
+- gates: editorconfig, format, lint, test, integration, and coverage passed. `test` skipped 0 tests. `integration` says unknown, because this repository has no integration entry.
+- plan: proven: each rule that left a stage skill stands at its owner, `git diff` read against `rules.md` and the references of `r-record`, `r-project-setup`, and `r-github-pipeline`.
+- plan: proven: the rare texts stand in reference files that their skills name, skills/r-project-report/scripts/test_project_report.py.
+- regression: none, this change fixes no fault.
+- Left alone: the requirement rows, because no rule changes.
