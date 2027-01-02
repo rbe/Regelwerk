@@ -3549,6 +3549,7 @@ HELP_GROUP_OF = {
     "pull-request": "Delivery",
     "pull-request-merge": "Delivery",
     "merge-check": "Delivery",
+    "branch-protection": "Delivery",
     "cleanup-container-versions": "Delivery",
     "cleanup-actions-artifacts": "Delivery",
     "help": "Tools",

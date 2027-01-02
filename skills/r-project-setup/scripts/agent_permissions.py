@@ -28,7 +28,7 @@ REFUSED = set(
 py apm npm go swift all install uninstall login gh-login gh-token publish-container
 publish-tags release-tag cleanup-container-versions cleanup-actions-artifacts
 skills-install skills-update skills-bump skills-update-ci skills-merge-ci
-agent-permissions workflow-sync
+agent-permissions workflow-sync branch-protection
 """.split()
 )
 
