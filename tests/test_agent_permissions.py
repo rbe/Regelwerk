@@ -56,6 +56,17 @@ class AgentPermissions(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("Bash(make test)", self.settings()["permissions"]["allow"])
 
+    def test_it_needs_no_tool_image_of_the_project(self):
+        """id: R-2027-01-02-zuj"""
+        makefile = (self.root / "Makefile").read_text(encoding="utf-8")
+        self.write("Makefile", "PYTHON_IMAGE = localhost/project-tools:1\n" + makefile)
+        result = support.run_make(
+            self.root, "-n", "agent-permissions", env=support.clean_env()
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("python:3.13-slim python3", result.stdout)
+        self.assertNotIn("localhost/project-tools", result.stdout)
+
     def make_entries(self):
         allow = self.settings()["permissions"]["allow"]
         return [entry for entry in allow if entry.startswith("Bash(make")]
