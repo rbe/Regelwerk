@@ -181,6 +181,24 @@ A project that publishes through GitHub follows the newest tag without a person.
 
 [`references/workflow.md`](skills/r-github-pipeline/references/workflow.md) of `r-github-pipeline` owns the rules of the job. [`references/makefile.md`](skills/r-github-pipeline/references/makefile.md) of `r-github-pipeline` owns the targets `skills-update-ci` and `workflow-sync`, and [`references/makefile.md`](skills/r-project-setup/references/makefile.md) of `r-project-setup` owns `skills-bump`. After a manual `make skills-bump`, run `make workflow-sync` before the commit. It replaces the workflow files with the templates, so keep no change of the project in them.
 
+### Protect the default branch
+
+`make branch-protection` protects the default branch of a repository on GitHub, if you want that ([R-2027-01-02-r38](docs/requirements/github-pipeline.md#r-2027-01-02-r38)). Then only you push to it and merge into it. A pull request of anyone else waits until you merge it. The target works in this collection and in each project that publishes through GitHub.
+
+```sh
+export GH_TOKEN="$(gh auth token)"
+make branch-protection PROTECT_REPOS='owner/one owner/two'
+make branch-protection PROTECT_REPOS='owner/one owner/two' APPLY=1
+```
+
+- The first `make` line only shows the protection that exists and the planned one. `APPLY=1` writes it. You can run it again at any time. Without `PROTECT_REPOS`, it takes the repository of the current folder.
+- `GH_TOKEN` is a token with the permission Administration write on each repository. The first line takes the token of `gh`, if `gh` is installed. If not, create a token on GitHub.
+- `PROTECT_MEMBERS='login-one login-two'` names the people who may push and merge. The default is the owner of the repository. `PROTECT_APPROVALS` is the number of approvals that GitHub asks for, by default `1`. A member can merge without them.
+- The members bypass the rules, because GitHub lets no author approve their own pull request. An agent that works with your account can therefore still merge your pull requests.
+- The automatic update merges with `SKILLS_TOKEN`. After the protection is on, that secret must be a token of a member. If not, the job `skills-merge` fails, and the pull request of the update stays open until a member merges it.
+- GitHub protects a private repository only on a paid plan.
+- To remove the protection, delete the ruleset `default-branch-protection` in the settings of the repository, under "Rules".
+
 ## Release
 
 The version of this collection is the field `version` in the root `apm.yml`, as [R-173](docs/requirements/collection.md#r-173) says. A pull request of a change leaves `version` as it is. Only when the owner asks for a release does an agent open the release pull request, as [R-205](docs/requirements/collection.md#r-205) says. It raises `version` to the number of the next tag and changes no other file. Its description is the release note. `make release-check` fails on a branch that changes `version` and also another file. The CI runs it on every push. The workflow `.github/workflows/ci.yml` of this collection runs the checks on every push. After the checks pass on a push to `main`, the job `release-tag` runs `make release-tag`. If the tag `v<version>` does not exist and the version is higher than the newest `v*` tag, the target creates the annotated tag `v<version>` on `HEAD` and pushes it. So the merge of the release pull request creates the tag, and the owner no longer tags by hand. A merge that does not raise `version` creates no tag. A tag that the workflow pushes starts no other workflow, which is intended, because the collection ships no image.

@@ -217,4 +217,7 @@ pull-request-merge: ## Merge the pull request of this branch when its checks pas
 	if [ "$$failed" -gt 0 ] || [ "$$pending" -gt 0 ]; then echo "pull-request-merge: the checks of pull request $$number did not pass. Nothing merged." >&2; exit 1; fi; \
 	$(GH) api -X PUT "repos/$$repo/pulls/$$number/merge" -f merge_method=merge -f sha="$$sha" --jq .message
 
+# branch-protection, which needs GH and gh-image.
+include $(GH_MK_DIR)protect.mk
+
 endif
