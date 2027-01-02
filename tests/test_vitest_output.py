@@ -46,7 +46,7 @@ class VitestOutput(unittest.TestCase):
     def calls(self):
         return self.log.read_text(encoding="utf-8").splitlines()
 
-    def test_test_prints_only_failures_and_writes_every_test_to_the_report(self):
+    def test_test_passes_the_quiet_reporter_and_the_report_file(self):
         """id: R-2027-01-02-x2y"""
         result = self.run_recipe("VITEST_TEST")
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -54,7 +54,7 @@ class VitestOutput(unittest.TestCase):
             self.calls(), [f"npm test -- {QUIET}build/test-results/vitest.xml"]
         )
 
-    def test_coverage_prints_the_totals_and_writes_each_file_to_the_summary(self):
+    def test_coverage_passes_the_reporters_of_the_totals_and_the_summary(self):
         """id: R-2027-01-02-x2y"""
         result = self.run_recipe("VITEST_COVERAGE")
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -80,6 +80,13 @@ class VitestOutput(unittest.TestCase):
         result = self.run_recipe("VITEST_TEST", "VITEST_REPORT = out/ui.xml\n")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.calls(), [f"npm test -- {QUIET}out/ui.xml"])
+
+    def test_the_coverage_arguments_of_a_project_win(self):
+        """id: R-2027-01-02-x2y"""
+        result = self.run_recipe("VITEST_COVERAGE", "VITEST_COVERAGE_ARGS = --own\n")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(" --own", self.calls()[0])
+        self.assertNotIn("text-summary", self.calls()[0])
 
 
 if __name__ == "__main__":

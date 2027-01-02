@@ -25,15 +25,18 @@
 
 `VITEST_TEST`, `VITEST_COVERAGE`, and the default of `test-changed` print failed tests, their console output, and the totals. The details are in two files:
 
-- `build/test-results/vitest.xml`: every test with its time and its console output, also of a passed test. `VITEST_REPORT` changes the path.
+- `build/test-results/vitest.xml`: every test of the last run with its time and its console output, also of a passed test. `make test-changed` writes the same file. `VITEST_REPORT` changes the path, which starts at the `root` of the Vitest settings.
 - `build/coverage/coverage-summary.json`: one line with the coverage for each source file.
 
-Search these files with `grep`. Do not print them in a target. CI uploads both folders with the job.
+Search these files with `grep`. Do not print them in a target. CI uploads each `build/test-results`, but only the `build/coverage` of the repository root. A project with `NODE_WORKDIR` below the root therefore sets `coverage.reportsDirectory` to that folder, such as `../build/coverage/ui`.
 
 A project with its own Vitest command adds `$(VITEST_ARGS)` to it. A run with coverage also gets `$(VITEST_COVERAGE_ARGS)`. These arguments replace the lists `reporters` and `coverage.reporter` of the Vitest settings.
 
+- The reporter `minimal` needs Vitest 4.1.5 or newer.
+- `npm test -- <arguments>` gives the arguments only to the last command of a chain with `&&`. A project with more than one Vitest run does not use `VITEST_TEST`. It gives each run `--reporter=minimal --reporter=junit` and its own `--outputFile.junit`.
+
 ## Vitest facts
 
-- An agent that runs Vitest without `VITEST_ARGS` gets a reporter that hides the console output of passing tests. Pass `--reporter=default` to see it.
+- An agent that runs Vitest gets a reporter that hides the console output of passing tests, as `VITEST_ARGS` does. Read `vitest.xml` or pass `--reporter=default` to see it.
 - A client test that has no Node types sets an environment variable with `vi.stubEnv`. It restores the value with `vi.unstubAllEnvs`.
 - The jsdom runner replaces each stylesheet with an empty string. A test that reads CSS runs under Node.
