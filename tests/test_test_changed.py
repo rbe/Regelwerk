@@ -87,7 +87,12 @@ class TestChangedDefault(Project):
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(
                     self.node_calls(),
-                    ["npm exec -- vitest related --run src/a.ts src/new.js"],
+                    [
+                        "npm exec -- vitest related --run --reporter=minimal"
+                        " --reporter=junit"
+                        " --outputFile.junit=build/test-results/vitest.xml"
+                        " src/a.ts src/new.js"
+                    ],
                 )
 
     def test_a_note_replaces_the_run_when_no_source_file_changed(self):
