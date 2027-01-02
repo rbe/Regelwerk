@@ -18,7 +18,7 @@ Out of scope: the six check skills become no single skill, CI prints no less, an
 The owner read a review with numbered proposals, and answered: "Yes, fix P20-P26, P30, P31, P32-P37". P31 and P37 change no file of this repository. The points:
 
 - P20: `r-plan` writes a line `rules:` with the ids that the change touches. `r-develop` and `r-review` read these ids and no index again.
-- P21: CI on the default branch skips build, test, and docs when the merge commit has the same files as the merged branch, and the push run of that branch passed. `setup` still runs, because only the default branch can save a cache for every branch. With `AUTO_PUBLISH`, every job runs.
+- P21: CI on the default branch skips build, test, and docs when the merge commit has the same files as the merged branch, and the push run of that branch passed. `setup` still runs, because only the default branch can save a cache for every branch. With `AUTO_PUBLISH`, every job runs after a merge.
 - P22: `r-review` runs `make merge-check` once, pushes once, and `r-release` in the same session goes on with the merge.
 - P23: a check agent starts only when the plan or the diff says that its check applies.
 - P24: `make test` writes the coverage too, and `make coverage` runs the tests again only after a file changed.
@@ -40,18 +40,26 @@ Questions that the code answered:
 
 - size: large, because the change touches more than 20 files.
 - boundary: each rule stays with its one owner. `rules.md` and the stage skills hold the steps, `ci.mk` decides what CI skips, `contract.mk` owns the macros for one test run and the language makefiles use them, and `merge-check.sh` only reads Git and the files of the gates. A project sets variables and copies no recipe.
-- rules: R-2, R-8, R-26, R-48, R-57, R-76, R-94, R-99, R-108, R-123, R-127, R-155, R-162, R-2026-12-28-26e, R-2026-12-29-fv2, R-2026-12-29-tjb, R-2026-12-31-avh, R-2027-01-02-x2y.
-- rule change: R-2, R-8, R-26, R-48, R-57, R-94, R-99, R-108, R-123, R-155, R-162, R-2026-12-28-26e, R-2026-12-29-fv2, R-2027-01-02-x2y: "Yes, fix P20-P26, P30, P31, P32-P37", 2027-01-02.
+- rules: [R-2](../requirements/project-setup.md#r-2), [R-8](../requirements/develop.md#r-8), [R-12](../requirements/project-setup.md#r-12), [R-26](../requirements/record.md#r-26), [R-48](../requirements/review.md#r-48), [R-57](../requirements/release.md#r-57), [R-76](../requirements/project-setup.md#r-76), [R-94](../requirements/github-pipeline.md#r-94), [R-99](../requirements/github-pipeline.md#r-99), [R-104](../requirements/component-upgrade.md#r-104), [R-108](../requirements/collection.md#r-108), [R-123](../requirements/github-pipeline.md#r-123), [R-124](../requirements/collection.md#r-124), [R-127](../requirements/project-setup.md#r-127), [R-155](../requirements/project-report.md#r-155), [R-162](../requirements/review.md#r-162), [R-176](../requirements/github-pipeline.md#r-176), [R-183](../requirements/github-pipeline.md#r-183), [R-205](../requirements/collection.md#r-205), [R-2026-12-13-jvt](../requirements/project-report.md#r-2026-12-13-jvt), [R-2026-12-13-pms](../requirements/github-pipeline.md#r-2026-12-13-pms), [R-2026-12-28-26e](../requirements/release.md#r-2026-12-28-26e), [R-2026-12-29-9d8](../requirements/project-setup.md#r-2026-12-29-9d8), [R-2026-12-29-fv2](../requirements/review.md#r-2026-12-29-fv2), [R-2026-12-29-tjb](../requirements/review.md#r-2026-12-29-tjb), [R-2026-12-31-avh](../requirements/record.md#r-2026-12-31-avh), [R-2027-01-02-x2y](../requirements/node.md#r-2027-01-02-x2y).
+- rule change: [R-8](../requirements/develop.md#r-8), [R-104](../requirements/component-upgrade.md#r-104), [R-123](../requirements/github-pipeline.md#r-123), [R-162](../requirements/review.md#r-162), [R-183](../requirements/github-pipeline.md#r-183), [R-2026-12-13-jvt](../requirements/project-report.md#r-2026-12-13-jvt), [R-2026-12-13-pms](../requirements/github-pipeline.md#r-2026-12-13-pms), [R-2026-12-28-26e](../requirements/release.md#r-2026-12-28-26e), [R-2026-12-29-fv2](../requirements/review.md#r-2026-12-29-fv2): "Yes, fix P20-P26, P30, P31, P32-P37", 2027-01-02.
 - security: P32 loosens the merge check and P35 the questions of the agent, both by the choice of the owner. `make` can also publish and merge, so the skills still ask the owner for these. No secret, no listener.
 - privacy: no personal data.
 - ux-ui-design: no screen.
-- api-design: new Make targets `workflow-check` and `agent-permissions`, new variables `MERGE_UNMEASURED_FILES`, `VITEST_RUN`, `NODE_TEST`, and `PYTHON_TEST`. Old variables and the output `board-only` keep their meaning.
+- api-design: new Make targets `workflow-check` and `agent-permissions`, new variables `MERGE_UNMEASURED_FILES`, `VITEST_RUN`, `NODE_TEST_RUN`, `NODE_TEST`, `PYTHON_TEST_RUN`, `PYTHON_TEST`, and `CI_EVENT`, new macros `COVERED_RUN` and `COVERED_ONCE`, and a new output `tested`. Old variables and the output `board-only` of `ci-scope` keep their meaning.
 - observability: `ci-scope` and `coverage` say why they skip a run.
 - performance: 149 of 192 runs on the default branches of six projects tested files that had passed on the branch. In two projects the tests ran twice, in 145 and 498 seconds.
 
+- plan review: `r-reviewer` found 10 points, and the plan changed for all of them. Examples: the release tag of this repository still runs after a skipped test, a Python run with no test fails, each report has its own stamp, and the new variables are guarded by `merge-check`.
+
 ## Develop
 
-Not invoked yet.
+- P20, P22, P23, P25, P26, P30, P34, and P36 are text in the skills and their rows. P21 is `ci.mk`, the template, and the workflow of this repository. P24 is `contract.mk`, `node.mk`, `python.mk`, and `test-run-id.sh`. P32 and P33 are `merge-check.sh`. P35 is `agent_permissions.py`.
+- Decided: `workflow-check` is no gate, because a project may record a divergence of its workflow. It can change later.
+- Decided: `agent-permissions` adds no `ask` entry for a target that publishes or merges. A project can add one, and it wins.
+- Decided: the docs job skips too after a tested merge, because the run of the branch holds the docs.
+- Decided: the command of a test run is part of its id, so another command in the Makefile runs the tests again.
+- Tests: `test_covered_tests.py`, `test_tested_merge.py`, and `test_agent_permissions.py` are new. `test_merge_check.py`, `test_workflow_sync.py`, `test_vitest_output.py`, `test_ci_template.py`, and `test_project_report.py` changed.
+- `r-review` runs the gates.
 
 ## Review
 
